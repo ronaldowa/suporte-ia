@@ -1,4 +1,3 @@
-
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule, ObserveInstrument } from './app.module.js';
@@ -8,7 +7,6 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
-  // Configura a validação automática das requisições HTTP.
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

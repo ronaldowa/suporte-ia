@@ -1,5 +1,4 @@
-
-import { Test, TestingModule } from '@nestjs/testing';
+﻿import { Test, TestingModule } from '@nestjs/testing';
 import { TicketsController } from './tickets.controller.js';
 import { TicketsService } from './tickets.service.js';
 
@@ -11,6 +10,8 @@ describe('TicketsController', () => {
   };
 
   beforeEach(async () => {
+    vi.clearAllMocks();
+
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TicketsController],
       providers: [
@@ -24,7 +25,25 @@ describe('TicketsController', () => {
     controller = module.get<TicketsController>(TicketsController);
   });
 
-  it('should be defined', () => {
+  it('deve ser definido', () => {
     expect(controller).toBeDefined();
+  });
+
+  it('deve encaminhar os dados para o serviço', async () => {
+    const dados = {
+      cliente: 'João',
+      mensagem: 'Meu pedido está atrasado.',
+    };
+
+    const respostaEsperada = {
+      mensagem: 'Chamado analisado com sucesso.',
+    };
+
+    ticketsServiceMock.create.mockResolvedValue(respostaEsperada);
+
+    const resultado = await controller.create(dados);
+
+    expect(ticketsServiceMock.create).toHaveBeenCalledWith(dados);
+    expect(resultado).toEqual(respostaEsperada);
   });
 });

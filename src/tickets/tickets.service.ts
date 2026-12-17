@@ -1,5 +1,5 @@
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { AiService } from '../ai/ai.service.js';
 import { RoutingService } from '../routing/routing.service.js';
@@ -21,19 +21,21 @@ const CATEGORIAS_PERMITIDAS: TicketCategory[] = [
 
 @Injectable()
 export class TicketsService {
+  private readonly logger = new Logger(TicketsService.name);
+
   constructor(
     private readonly aiService: AiService,
     private readonly routingService: RoutingService,
   ) {}
 
-  create(data: CreateTicketDto) {
+  async create(data: CreateTicketDto) {
     const historico = data.historico ?? [];
 
     let analise: AiAnalysis;
     let analiseDisponivel = true;
 
     try {
-      const resposta: unknown = this.aiService.analyze(
+      const resposta: unknown = await this.aiService.analyze(
         data.mensagem,
         historico,
       );
@@ -43,7 +45,14 @@ export class TicketsService {
       }
 
       analise = resposta;
-    } catch {
+    } catch (error: unknown) {
+      this.logger.error(
+        'Falha na análise do chamado pela IA.',
+        error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : 'Erro desconhecido.',
+      );
+
       analiseDisponivel = false;
 
       analise = {

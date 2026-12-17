@@ -1,4 +1,5 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
+﻿
+import { Test, TestingModule } from '@nestjs/testing';
 import { TicketsService } from './tickets.service.js';
 import { AiService } from '../ai/ai.service.js';
 import { RoutingService } from '../routing/routing.service.js';
@@ -24,6 +25,8 @@ describe('TicketsService', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
 
+    aiServiceMock.analyze.mockResolvedValue(analiseValida);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TicketsService,
@@ -35,14 +38,13 @@ describe('TicketsService', () => {
     service = module.get<TicketsService>(TicketsService);
   });
 
-  it('deve criar um chamado com sucesso', () => {
-    aiServiceMock.analyze.mockReturnValue(analiseValida);
+  it('deve criar um chamado com sucesso', async () => {
     routingServiceMock.suggest.mockReturnValue({
       setor: 'LOGISTICA',
       justificativa: 'Chamado relacionado à entrega.',
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'João',
       mensagem: 'Meu pedido está atrasado.',
     });
@@ -51,14 +53,13 @@ describe('TicketsService', () => {
     expect(resultado.revisaoHumana).toBe(false);
   });
 
-  it('deve encaminhar o chamado quando a confiança for alta', () => {
-    aiServiceMock.analyze.mockReturnValue(analiseValida);
+  it('deve encaminhar o chamado quando a confiança for alta', async () => {
     routingServiceMock.suggest.mockReturnValue({
       setor: 'LOGISTICA',
       justificativa: 'Problema relacionado à entrega.',
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'João',
       mensagem: 'Meu pedido está atrasado.',
     });
@@ -68,14 +69,14 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).toHaveBeenCalledWith('ENTREGA');
   });
 
-  it('deve solicitar revisão humana quando a confiança for baixa', () => {
-    aiServiceMock.analyze.mockReturnValue({
+  it('deve solicitar revisão humana quando a confiança for baixa', async () => {
+    aiServiceMock.analyze.mockResolvedValue({
       ...analiseValida,
       categoria: 'OUTROS',
       confianca: 0.5,
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'Maria',
       mensagem: 'Gostaria de mais informações.',
     });
@@ -85,13 +86,13 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
-  it('deve solicitar revisão humana quando a categoria for null', () => {
-    aiServiceMock.analyze.mockReturnValue({
+  it('deve solicitar revisão humana quando a categoria for null', async () => {
+    aiServiceMock.analyze.mockResolvedValue({
       ...analiseValida,
       categoria: null,
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'Carlos',
       mensagem: 'Preciso de ajuda.',
     });
@@ -101,16 +102,10 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
-  it('deve incluir o histórico recebido no chamado', () => {
-    aiServiceMock.analyze.mockReturnValue(analiseValida);
-    routingServiceMock.suggest.mockReturnValue({
-      setor: 'LOGISTICA',
-      justificativa: 'Problema relacionado à entrega.',
-    });
-
+  it('deve incluir o histórico recebido no chamado', async () => {
     const historico = ['Cliente realizou uma compra.'];
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'Ana',
       mensagem: 'Meu pedido não chegou.',
       historico,
@@ -123,13 +118,13 @@ describe('TicketsService', () => {
     );
   });
 
-  it('deve rejeitar uma categoria inexistente', () => {
-    aiServiceMock.analyze.mockReturnValue({
+  it('deve rejeitar uma categoria inexistente', async () => {
+    aiServiceMock.analyze.mockResolvedValue({
       ...analiseValida,
       categoria: 'FINANCEIRO',
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'Carlos',
       mensagem: 'Problema no pagamento.',
     });
@@ -139,13 +134,27 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
-  it('deve rejeitar confiança maior que 1', () => {
-    aiServiceMock.analyze.mockReturnValue({
+  it('deve rejeitar uma resposta da IA em formato de array', async () => {
+    aiServiceMock.analyze.mockResolvedValue([analiseValida]);
+
+    const resultado = await service.create({
+      cliente: 'Carlos',
+      mensagem: 'Meu pedido está atrasado.',
+    });
+
+    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.direcionamento).toBeNull();
+    expect(resultado.analise.categoria).toBeNull();
+    expect(routingServiceMock.suggest).not.toHaveBeenCalled();
+  });
+
+  it('deve rejeitar confiança maior que 1', async () => {
+    aiServiceMock.analyze.mockResolvedValue({
       ...analiseValida,
       confianca: 1.5,
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'Maria',
       mensagem: 'Meu pedido atrasou.',
     });
@@ -155,13 +164,13 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
-  it('deve rejeitar confiança negativa', () => {
-    aiServiceMock.analyze.mockReturnValue({
+  it('deve rejeitar confiança negativa', async () => {
+    aiServiceMock.analyze.mockResolvedValue({
       ...analiseValida,
       confianca: -0.1,
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'Maria',
       mensagem: 'Meu pedido atrasou.',
     });
@@ -171,13 +180,13 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
-  it('deve rejeitar justificativa vazia', () => {
-    aiServiceMock.analyze.mockReturnValue({
+  it('deve rejeitar justificativa vazia', async () => {
+    aiServiceMock.analyze.mockResolvedValue({
       ...analiseValida,
       justificativa: '   ',
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'Maria',
       mensagem: 'Meu pedido atrasou.',
     });
@@ -187,13 +196,13 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
-  it('deve rejeitar resumo vazio', () => {
-    aiServiceMock.analyze.mockReturnValue({
+  it('deve rejeitar resumo vazio', async () => {
+    aiServiceMock.analyze.mockResolvedValue({
       ...analiseValida,
       resumo: '',
     });
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'Maria',
       mensagem: 'Meu pedido atrasou.',
     });
@@ -203,12 +212,12 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
-  it('deve preservar o chamado quando o serviço de IA falhar', () => {
-    aiServiceMock.analyze.mockImplementation(() => {
-      throw new Error('Falha na análise.');
-    });
+  it('deve preservar o chamado quando o serviço de IA falhar', async () => {
+    aiServiceMock.analyze.mockRejectedValue(
+      new Error('Falha na análise.'),
+    );
 
-    const resultado = service.create({
+    const resultado = await service.create({
       cliente: 'João',
       mensagem: 'Meu pedido está atrasado.',
       historico: ['Cliente realizou uma compra.'],
@@ -226,4 +235,3 @@ describe('TicketsService', () => {
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 });
-

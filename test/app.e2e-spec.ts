@@ -1,3 +1,4 @@
+
 import {
   INestApplication,
   ValidationPipe,
@@ -6,15 +7,36 @@ import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { AiService } from './../src/ai/ai.service.js';
 
 describe('Aplicação (e2e)', () => {
-  
   let app: INestApplication<App>;
 
+  const aiServiceMock = {
+    analyze: vi.fn().mockResolvedValue({
+      categoria: 'ENTREGA',
+      confianca: 0.96,
+      justificativa: 'Problema relacionado à entrega.',
+      resumo: 'Cliente relata atraso na entrega.',
+    }),
+  };
+
   beforeEach(async () => {
+    vi.clearAllMocks();
+
+    aiServiceMock.analyze.mockResolvedValue({
+      categoria: 'ENTREGA',
+      confianca: 0.96,
+      justificativa: 'Problema relacionado à entrega.',
+      resumo: 'Cliente relata atraso na entrega.',
+    });
+
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(AiService)
+      .useValue(aiServiceMock)
+      .compile();
 
     app = moduleFixture.createNestApplication();
 
