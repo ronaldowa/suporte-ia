@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TicketsService } from './tickets.service.js';
 import { AiService } from '../ai/ai.service.js';
 import { RoutingService } from '../routing/routing.service.js';
+import { HumanReviewService } from './review/human-review.service.js';
 
 describe('TicketsService', () => {
   let service: TicketsService;
@@ -13,6 +14,10 @@ describe('TicketsService', () => {
 
   const routingServiceMock = {
     suggest: vi.fn(),
+  };
+
+  const humanReviewServiceMock = {
+    createPending: vi.fn(),
   };
 
   const analiseValida = {
@@ -27,45 +32,59 @@ describe('TicketsService', () => {
 
     aiServiceMock.analyze.mockResolvedValue(analiseValida);
 
+    routingServiceMock.suggest.mockReturnValue({
+      setor: 'LOGISTICA',
+      justificativa: 'Chamado relacionado à entrega.',
+    });
+
+    humanReviewServiceMock.createPending.mockReturnValue({
+      obrigatoria: true,
+      status: 'PENDENTE',
+      decisao: null,
+      responsavel: null,
+      dataDecisao: null,
+      categoriaFinal: null,
+      setorFinal: null,
+    });
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TicketsService,
         { provide: AiService, useValue: aiServiceMock },
         { provide: RoutingService, useValue: routingServiceMock },
+        {
+          provide: HumanReviewService,
+          useValue: humanReviewServiceMock,
+        },
       ],
     }).compile();
 
     service = module.get<TicketsService>(TicketsService);
   });
 
-  it('deve criar um chamado com sucesso', async () => {
-    routingServiceMock.suggest.mockReturnValue({
-      setor: 'LOGISTICA',
-      justificativa: 'Chamado relacionado à entrega.',
-    });
-
+  it('deve criar um chamado aguardando revisão humana', async () => {
     const resultado = await service.create({
       cliente: 'João',
       mensagem: 'Meu pedido está atrasado.',
     });
 
-    expect(resultado.mensagem).toBe('Chamado analisado com sucesso.');
-    expect(resultado.revisaoHumana).toBe(false);
+    expect(resultado.mensagem).toContain('Aguardando revisão humana.');
+    expect(resultado.ticket.id).toBeTruthy();
+    expect(resultado.ticket.status).toBe('AGUARDANDO_REVISAO_HUMANA');
+    expect(resultado.revisaoHumana.status).toBe('PENDENTE');
+    expect(resultado.atribuicao.realizada).toBe(false);
+    expect(resultado.atribuicao.responsavel).toBeNull();
   });
 
-  it('deve encaminhar o chamado quando a confiança for alta', async () => {
-    routingServiceMock.suggest.mockReturnValue({
-      setor: 'LOGISTICA',
-      justificativa: 'Problema relacionado à entrega.',
-    });
-
+  it('deve recomendar o setor mesmo quando a confiança for alta', async () => {
     const resultado = await service.create({
       cliente: 'João',
       mensagem: 'Meu pedido está atrasado.',
     });
 
     expect(resultado.direcionamento?.setor).toBe('LOGISTICA');
-    expect(resultado.revisaoHumana).toBe(false);
+    expect(resultado.revisaoHumana.status).toBe('PENDENTE');
+    expect(resultado.atribuicao.realizada).toBe(false);
     expect(routingServiceMock.suggest).toHaveBeenCalledWith('ENTREGA');
   });
 
@@ -81,9 +100,10 @@ describe('TicketsService', () => {
       mensagem: 'Gostaria de mais informações.',
     });
 
-    expect(resultado.revisaoHumana).toBe(true);
-    expect(resultado.direcionamento).toBeNull();
-    expect(routingServiceMock.suggest).not.toHaveBeenCalled();
+    expect(resultado.revisaoHumana.status).toBe('PENDENTE');
+    expect(resultado.direcionamento?.setor).toBe('LOGISTICA');
+    expect(resultado.atribuicao.realizada).toBe(false);
+    expect(routingServiceMock.suggest).toHaveBeenCalledWith('OUTROS');
   });
 
   it('deve solicitar revisão humana quando a categoria for null', async () => {
@@ -97,8 +117,9 @@ describe('TicketsService', () => {
       mensagem: 'Preciso de ajuda.',
     });
 
-    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.revisaoHumana.status).toBe('PENDENTE');
     expect(resultado.direcionamento).toBeNull();
+    expect(resultado.atribuicao.realizada).toBe(false);
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
@@ -111,7 +132,7 @@ describe('TicketsService', () => {
       historico,
     });
 
-    expect(resultado.chamado.historico).toEqual(historico);
+    expect(resultado.ticket.historico).toEqual(historico);
     expect(aiServiceMock.analyze).toHaveBeenCalledWith(
       'Meu pedido não chegou.',
       historico,
@@ -121,7 +142,7 @@ describe('TicketsService', () => {
   it('deve rejeitar uma categoria inexistente', async () => {
     aiServiceMock.analyze.mockResolvedValue({
       ...analiseValida,
-      categoria: 'FINANCEIRO',
+      categoria: 'INVALIDA',
     });
 
     const resultado = await service.create({
@@ -129,7 +150,8 @@ describe('TicketsService', () => {
       mensagem: 'Problema no pagamento.',
     });
 
-    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.revisaoHumana.status).toBe('PENDENTE');
+    expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
@@ -142,10 +164,9 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido está atrasado.',
     });
 
-    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.revisaoHumana.status).toBe('PENDENTE');
     expect(resultado.direcionamento).toBeNull();
     expect(resultado.analise.categoria).toBeNull();
-    expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
   it('deve rejeitar confiança maior que 1', async () => {
@@ -159,9 +180,8 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido atrasou.',
     });
 
-    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
-    expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
   it('deve rejeitar confiança negativa', async () => {
@@ -175,9 +195,8 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido atrasou.',
     });
 
-    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
-    expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
   it('deve rejeitar justificativa vazia', async () => {
@@ -191,9 +210,8 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido atrasou.',
     });
 
-    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
-    expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
   it('deve rejeitar resumo vazio', async () => {
@@ -207,9 +225,8 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido atrasou.',
     });
 
-    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
-    expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 
   it('deve preservar o chamado quando o serviço de IA falhar', async () => {
@@ -226,12 +243,13 @@ describe('TicketsService', () => {
     expect(resultado.mensagem).toBe(
       'Chamado recebido, mas a análise está indisponível.',
     );
-    expect(resultado.chamado.cliente).toBe('João');
-    expect(resultado.chamado.mensagem).toBe(
+    expect(resultado.ticket.cliente).toBe('João');
+    expect(resultado.ticket.mensagem).toBe(
       'Meu pedido está atrasado.',
     );
-    expect(resultado.revisaoHumana).toBe(true);
+    expect(resultado.revisaoHumana.status).toBe('PENDENTE');
     expect(resultado.direcionamento).toBeNull();
+    expect(resultado.atribuicao.realizada).toBe(false);
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
   });
 });

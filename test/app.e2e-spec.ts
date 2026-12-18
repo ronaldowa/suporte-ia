@@ -1,5 +1,4 @@
-
-import {
+﻿import {
   INestApplication,
   ValidationPipe,
 } from '@nestjs/common';
@@ -58,7 +57,7 @@ describe('Aplicação (e2e)', () => {
       .expect('Hello World!');
   });
 
-  it('POST /tickets deve analisar e direcionar um chamado', async () => {
+  it('POST /tickets deve analisar e direcionar um chamado aguardando revisão humana', async () => {
     const resposta = await request(app.getHttpServer())
       .post('/tickets')
       .send({
@@ -69,13 +68,32 @@ describe('Aplicação (e2e)', () => {
       .expect(201);
 
     expect(resposta.body.mensagem).toBe(
-      'Chamado analisado com sucesso.',
+      'Chamado analisado com sucesso. Aguardando revisão humana.',
+    );
+
+    expect(resposta.body.ticket.id).toBeTruthy();
+    expect(resposta.body.ticket.cliente).toBe('João');
+    expect(resposta.body.ticket.status).toBe(
+      'AGUARDANDO_REVISAO_HUMANA',
     );
 
     expect(resposta.body.analise.categoria).toBe('ENTREGA');
     expect(resposta.body.direcionamento.setor).toBe('LOGISTICA');
-    expect(resposta.body.revisaoHumana).toBe(false);
-    expect(resposta.body.chamado.cliente).toBe('João');
+
+    expect(resposta.body.revisaoHumana).toEqual({
+      obrigatoria: true,
+      status: 'PENDENTE',
+      decisao: null,
+      responsavel: null,
+      dataDecisao: null,
+      categoriaFinal: null,
+      setorFinal: null,
+    });
+
+    expect(resposta.body.atribuicao).toEqual({
+      realizada: false,
+      responsavel: null,
+    });
   });
 
   it('deve rejeitar cliente vazio', () => {

@@ -1,14 +1,18 @@
 
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { AiService } from '../ai/ai.service.js';
 import { RoutingService } from '../routing/routing.service.js';
+import { HumanReviewService } from './review/human-review.service.js';
 import type {
   AiAnalysis,
   TicketCategory,
 } from '../ai/interfaces/ai-analysis.interface.js';
-
-const CONFIANCA_MINIMA = 0.7;
+import type {
+  Ticket,
+  TicketAnalysisResult,
+} from './interfaces/ticket.interface.js';
 
 const CATEGORIAS_PERMITIDAS: TicketCategory[] = [
   'ENTREGA',
@@ -26,10 +30,21 @@ export class TicketsService {
   constructor(
     private readonly aiService: AiService,
     private readonly routingService: RoutingService,
+    private readonly humanReviewService: HumanReviewService,
   ) {}
 
-  async create(data: CreateTicketDto) {
+  async create(
+    data: CreateTicketDto,
+  ): Promise<TicketAnalysisResult & { mensagem: string }> {
     const historico = data.historico ?? [];
+
+    const ticket: Ticket = {
+      id: randomUUID(),
+      cliente: data.cliente,
+      mensagem: data.mensagem,
+      historico,
+      status: 'AGUARDANDO_REVISAO_HUMANA',
+    };
 
     let analise: AiAnalysis;
     let analiseDisponivel = true;
@@ -63,28 +78,26 @@ export class TicketsService {
       };
     }
 
-    const revisaoHumana =
-      !analiseDisponivel ||
-      analise.categoria === null ||
-      analise.confianca < CONFIANCA_MINIMA;
-
     const direcionamento =
-      !revisaoHumana && analise.categoria !== null
+      analiseDisponivel && analise.categoria !== null
         ? this.routingService.suggest(analise.categoria)
         : null;
 
+    const revisaoHumana =
+      this.humanReviewService.createPending();
+
     return {
       mensagem: analiseDisponivel
-        ? 'Chamado analisado com sucesso.'
+        ? 'Chamado analisado com sucesso. Aguardando revisão humana.'
         : 'Chamado recebido, mas a análise está indisponível.',
-      chamado: {
-        cliente: data.cliente,
-        mensagem: data.mensagem,
-        historico,
-      },
+      ticket,
       analise,
       direcionamento,
       revisaoHumana,
+      atribuicao: {
+        realizada: false,
+        responsavel: null,
+      },
     };
   }
 
