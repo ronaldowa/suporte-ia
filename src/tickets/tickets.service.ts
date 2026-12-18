@@ -5,6 +5,7 @@ import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { AiService } from '../ai/ai.service.js';
 import { RoutingService } from '../routing/routing.service.js';
 import { HumanReviewService } from './review/human-review.service.js';
+import { TicketStateMachineService } from './workflow/ticket-state-machine.service.js';
 import type {
   AiAnalysis,
   TicketCategory,
@@ -31,6 +32,7 @@ export class TicketsService {
     private readonly aiService: AiService,
     private readonly routingService: RoutingService,
     private readonly humanReviewService: HumanReviewService,
+    private readonly stateMachine: TicketStateMachineService,
   ) {}
 
   async create(
@@ -43,8 +45,13 @@ export class TicketsService {
       cliente: data.cliente,
       mensagem: data.mensagem,
       historico,
-      status: 'AGUARDANDO_REVISAO_HUMANA',
+      status: 'RECEBIDO',
     };
+
+    ticket.status = this.stateMachine.transition(
+      ticket.status,
+      'EM_ANALISE',
+    );
 
     let analise: AiAnalysis;
     let analiseDisponivel = true;
@@ -78,6 +85,13 @@ export class TicketsService {
       };
     }
 
+    ticket.status = this.stateMachine.transition(
+      ticket.status,
+      analiseDisponivel
+        ? 'AGUARDANDO_REVISAO_HUMANA'
+        : 'TRIAGEM_MANUAL',
+    );
+
     const direcionamento =
       analiseDisponivel && analise.categoria !== null
         ? this.routingService.suggest(analise.categoria)
@@ -89,7 +103,7 @@ export class TicketsService {
     return {
       mensagem: analiseDisponivel
         ? 'Chamado analisado com sucesso. Aguardando revisão humana.'
-        : 'Chamado recebido, mas a análise está indisponível.',
+        : 'Chamado recebido, mas a análise está indisponível. Necessária triagem manual.',
       ticket,
       analise,
       direcionamento,

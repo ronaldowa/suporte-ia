@@ -60,6 +60,25 @@ describe('HumanReviewService', () => {
     expect(resultado.setorFinal).toBe('FINANCEIRO');
   });
 
+  it('deve registrar uma classificação manual', () => {
+    const revisao = service.createPending();
+
+    const resultado = service.decide(
+      revisao,
+      'CLASSIFICAR_MANUALMENTE',
+      'atendente-03',
+      'ENTREGA',
+      'LOGISTICA',
+    );
+
+    expect(resultado.status).toBe('CLASSIFICADA_MANUALMENTE');
+    expect(resultado.decisao).toBe('CLASSIFICAR_MANUALMENTE');
+    expect(resultado.responsavel).toBe('atendente-03');
+    expect(resultado.categoriaFinal).toBe('ENTREGA');
+    expect(resultado.setorFinal).toBe('LOGISTICA');
+    expect(resultado.dataDecisao).toBeTruthy();
+  });
+
   it('não deve aceitar responsável vazio', () => {
     const revisao = service.createPending();
 
@@ -92,6 +111,20 @@ describe('HumanReviewService', () => {
         'atendente-02',
         'PAGAMENTO',
         'FINANCEIRO',
+      ),
+    ).toThrow(BadRequestException);
+  });
+
+  it('não deve aceitar uma decisão inválida em tempo de execução', () => {
+    const revisao = service.createPending();
+
+    expect(() =>
+      service.decide(
+        revisao,
+        'DECISAO_INVALIDA' as never,
+        'atendente-01',
+        'ENTREGA',
+        'LOGISTICA',
       ),
     ).toThrow(BadRequestException);
   });

@@ -4,6 +4,7 @@ import { TicketsService } from './tickets.service.js';
 import { AiService } from '../ai/ai.service.js';
 import { RoutingService } from '../routing/routing.service.js';
 import { HumanReviewService } from './review/human-review.service.js';
+import { TicketStateMachineService } from './workflow/ticket-state-machine.service.js';
 
 describe('TicketsService', () => {
   let service: TicketsService;
@@ -18,6 +19,12 @@ describe('TicketsService', () => {
 
   const humanReviewServiceMock = {
     createPending: vi.fn(),
+  };
+
+  const stateMachineMock = {
+    transition: vi.fn(
+      (_currentStatus: string, nextStatus: string) => nextStatus,
+    ),
   };
 
   const analiseValida = {
@@ -56,6 +63,10 @@ describe('TicketsService', () => {
           provide: HumanReviewService,
           useValue: humanReviewServiceMock,
         },
+        {
+          provide: TicketStateMachineService,
+          useValue: stateMachineMock,
+        },
       ],
     }).compile();
 
@@ -74,6 +85,16 @@ describe('TicketsService', () => {
     expect(resultado.revisaoHumana.status).toBe('PENDENTE');
     expect(resultado.atribuicao.realizada).toBe(false);
     expect(resultado.atribuicao.responsavel).toBeNull();
+    expect(stateMachineMock.transition).toHaveBeenNthCalledWith(
+      1,
+      'RECEBIDO',
+      'EM_ANALISE',
+    );
+    expect(stateMachineMock.transition).toHaveBeenNthCalledWith(
+      2,
+      'EM_ANALISE',
+      'AGUARDANDO_REVISAO_HUMANA',
+    );
   });
 
   it('deve recomendar o setor mesmo quando a confiança for alta', async () => {
@@ -150,6 +171,7 @@ describe('TicketsService', () => {
       mensagem: 'Problema no pagamento.',
     });
 
+    expect(resultado.ticket.status).toBe('TRIAGEM_MANUAL');
     expect(resultado.revisaoHumana.status).toBe('PENDENTE');
     expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
@@ -164,6 +186,7 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido está atrasado.',
     });
 
+    expect(resultado.ticket.status).toBe('TRIAGEM_MANUAL');
     expect(resultado.revisaoHumana.status).toBe('PENDENTE');
     expect(resultado.direcionamento).toBeNull();
     expect(resultado.analise.categoria).toBeNull();
@@ -180,6 +203,7 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido atrasou.',
     });
 
+    expect(resultado.ticket.status).toBe('TRIAGEM_MANUAL');
     expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
   });
@@ -195,6 +219,7 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido atrasou.',
     });
 
+    expect(resultado.ticket.status).toBe('TRIAGEM_MANUAL');
     expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
   });
@@ -210,6 +235,7 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido atrasou.',
     });
 
+    expect(resultado.ticket.status).toBe('TRIAGEM_MANUAL');
     expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
   });
@@ -225,6 +251,7 @@ describe('TicketsService', () => {
       mensagem: 'Meu pedido atrasou.',
     });
 
+    expect(resultado.ticket.status).toBe('TRIAGEM_MANUAL');
     expect(resultado.analise.categoria).toBeNull();
     expect(resultado.direcionamento).toBeNull();
   });
@@ -240,9 +267,8 @@ describe('TicketsService', () => {
       historico: ['Cliente realizou uma compra.'],
     });
 
-    expect(resultado.mensagem).toBe(
-      'Chamado recebido, mas a análise está indisponível.',
-    );
+    expect(resultado.mensagem).toContain('análise está indisponível');
+    expect(resultado.ticket.status).toBe('TRIAGEM_MANUAL');
     expect(resultado.ticket.cliente).toBe('João');
     expect(resultado.ticket.mensagem).toBe(
       'Meu pedido está atrasado.',
@@ -251,5 +277,10 @@ describe('TicketsService', () => {
     expect(resultado.direcionamento).toBeNull();
     expect(resultado.atribuicao.realizada).toBe(false);
     expect(routingServiceMock.suggest).not.toHaveBeenCalled();
+    expect(stateMachineMock.transition).toHaveBeenNthCalledWith(
+      2,
+      'EM_ANALISE',
+      'TRIAGEM_MANUAL',
+    );
   });
 });

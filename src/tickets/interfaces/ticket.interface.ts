@@ -15,9 +15,11 @@ export type TicketStatus =
   | 'RECEBIDO'
   | 'EM_ANALISE'
   | 'AGUARDANDO_CLIENTE'
+  | 'TRIAGEM_MANUAL'
   | 'AGUARDANDO_REVISAO_HUMANA'
   | 'APROVADO'
   | 'CORRIGIDO'
+  | 'CLASSIFICADO_MANUALMENTE'
   | 'ATRIBUIDO'
   | 'RESPOSTA_PENDENTE_APROVACAO'
   | 'CONCLUIDO';
@@ -28,14 +30,16 @@ export type TicketStatus =
 export type HumanReviewStatus =
   | 'PENDENTE'
   | 'APROVADA'
-  | 'CORRIGIDA';
+  | 'CORRIGIDA'
+  | 'CLASSIFICADA_MANUALMENTE';
 
 /**
  * Decisões possíveis do responsável pela revisão.
  */
 export type HumanReviewDecision =
   | 'APROVAR'
-  | 'CORRIGIR';
+  | 'CORRIGIR'
+  | 'CLASSIFICAR_MANUALMENTE';
 
 /**
  * Registro da revisão humana.

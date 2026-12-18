@@ -40,15 +40,36 @@ export class HumanReviewService {
       );
     }
 
-    if (!responsavel.trim()) {
+    const decisoesPermitidas: HumanReviewDecision[] = [
+      'APROVAR',
+      'CORRIGIR',
+      'CLASSIFICAR_MANUALMENTE',
+    ];
+
+    if (!decisoesPermitidas.includes(decisao)) {
+      throw new BadRequestException(
+        'Decisão de revisão humana inválida.',
+      );
+    }
+
+    if (typeof responsavel !== 'string' || !responsavel.trim()) {
       throw new BadRequestException(
         'O responsável pela revisão é obrigatório.',
       );
     }
 
+    const statusPorDecisao: Record<
+      HumanReviewDecision,
+      HumanReview['status']
+    > = {
+      APROVAR: 'APROVADA',
+      CORRIGIR: 'CORRIGIDA',
+      CLASSIFICAR_MANUALMENTE: 'CLASSIFICADA_MANUALMENTE',
+    };
+
     return {
       obrigatoria: true,
-      status: decisao === 'APROVAR' ? 'APROVADA' : 'CORRIGIDA',
+      status: statusPorDecisao[decisao],
       decisao,
       responsavel: responsavel.trim(),
       dataDecisao: new Date().toISOString(),
