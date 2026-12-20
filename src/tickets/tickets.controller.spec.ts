@@ -1,4 +1,7 @@
-﻿import { Test, TestingModule } from '@nestjs/testing';
+﻿
+import { Test, type TestingModule } from '@nestjs/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { TicketsController } from './tickets.controller.js';
 import { TicketsService } from './tickets.service.js';
 
@@ -7,6 +10,9 @@ describe('TicketsController', () => {
 
   const ticketsServiceMock = {
     create: vi.fn(),
+    findAll: vi.fn(),
+    findById: vi.fn(),
+    review: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -45,5 +51,124 @@ describe('TicketsController', () => {
 
     expect(ticketsServiceMock.create).toHaveBeenCalledWith(dados);
     expect(resultado).toEqual(respostaEsperada);
+  });
+
+  it('deve listar todos os chamados', async () => {
+    const chamados = [
+      {
+        ticket: {
+          id: 'ticket-001',
+          cliente: 'João',
+        },
+      },
+      {
+        ticket: {
+          id: 'ticket-002',
+          cliente: 'Maria',
+        },
+      },
+    ];
+
+    ticketsServiceMock.findAll.mockResolvedValue(chamados);
+
+    const resultado = await controller.findAll();
+
+    expect(ticketsServiceMock.findAll).toHaveBeenCalledTimes(1);
+    expect(resultado).toEqual(chamados);
+  });
+
+  it('deve consultar um chamado pelo identificador', async () => {
+    const chamado = {
+      ticket: {
+        id: 'ticket-001',
+        cliente: 'João',
+      },
+    };
+
+    ticketsServiceMock.findById.mockResolvedValue(chamado);
+
+    const resultado = await controller.findById('ticket-001');
+
+    expect(ticketsServiceMock.findById).toHaveBeenCalledWith(
+      'ticket-001',
+    );
+    expect(resultado).toEqual(chamado);
+  });
+
+  it('deve propagar erro quando a consulta por ID falhar', async () => {
+    ticketsServiceMock.findById.mockRejectedValue(
+      new Error('Chamado não encontrado.'),
+    );
+
+    await expect(
+      controller.findById('ticket-inexistente'),
+    ).rejects.toThrow('Chamado não encontrado.');
+  });
+
+  it('deve encaminhar a decisão humana para o serviço', async () => {
+    const id = 'ticket-001';
+
+    const dados = {
+      decisao: 'APROVAR' as const,
+      responsavel: 'Maria',
+    };
+
+    const respostaEsperada = {
+      ticket: {
+        id,
+        status: 'APROVADO',
+      },
+      revisaoHumana: {
+        obrigatoria: true,
+        status: 'APROVADA',
+        decisao: 'APROVAR',
+        responsavel: 'Maria',
+      },
+    };
+
+    ticketsServiceMock.review.mockResolvedValue(respostaEsperada);
+
+    const resultado = await controller.review(id, dados);
+
+    expect(ticketsServiceMock.review).toHaveBeenCalledWith(id, dados);
+    expect(resultado).toEqual(respostaEsperada);
+  });
+
+  it('deve encaminhar correção de categoria e setor para o serviço', async () => {
+    const id = 'ticket-002';
+
+    const dados = {
+      decisao: 'CORRIGIR' as const,
+      responsavel: 'João',
+      categoria: 'PAGAMENTO' as const,
+      setor: 'FINANCEIRO' as const,
+    };
+
+    const respostaEsperada = {
+      ticket: {
+        id,
+        status: 'CORRIGIDO',
+      },
+    };
+
+    ticketsServiceMock.review.mockResolvedValue(respostaEsperada);
+
+    const resultado = await controller.review(id, dados);
+
+    expect(ticketsServiceMock.review).toHaveBeenCalledWith(id, dados);
+    expect(resultado).toEqual(respostaEsperada);
+  });
+
+  it('deve propagar erro quando a revisão humana falhar', async () => {
+    ticketsServiceMock.review.mockRejectedValue(
+      new Error('Esta revisão humana já foi concluída.'),
+    );
+
+    await expect(
+      controller.review('ticket-001', {
+        decisao: 'APROVAR',
+        responsavel: 'Maria',
+      }),
+    ).rejects.toThrow('Esta revisão humana já foi concluída.');
   });
 });

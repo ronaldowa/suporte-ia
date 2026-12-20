@@ -1,15 +1,23 @@
 
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
+import { ReviewTicketDto } from './dto/review-ticket.dto.js';
 import { AiService } from '../ai/ai.service.js';
 import { RoutingService } from '../routing/routing.service.js';
 import { HumanReviewService } from './review/human-review.service.js';
 import { TicketStateMachineService } from './workflow/ticket-state-machine.service.js';
+import { TicketsRepository } from './repositories/tickets.repository.js';
 import type {
   AiAnalysis,
   TicketCategory,
 } from '../ai/interfaces/ai-analysis.interface.js';
+import type { SupportDepartment } from '../routing/interfaces/routing.interface.js';
 import type {
   Ticket,
   TicketAnalysisResult,
@@ -33,6 +41,7 @@ export class TicketsService {
     private readonly routingService: RoutingService,
     private readonly humanReviewService: HumanReviewService,
     private readonly stateMachine: TicketStateMachineService,
+    private readonly ticketsRepository: TicketsRepository,
   ) {}
 
   async create(
@@ -100,10 +109,7 @@ export class TicketsService {
     const revisaoHumana =
       this.humanReviewService.createPending();
 
-    return {
-      mensagem: analiseDisponivel
-        ? 'Chamado analisado com sucesso. Aguardando revisão humana.'
-        : 'Chamado recebido, mas a análise está indisponível. Necessária triagem manual.',
+    const resultado: TicketAnalysisResult = {
       ticket,
       analise,
       direcionamento,
@@ -113,6 +119,156 @@ export class TicketsService {
         responsavel: null,
       },
     };
+
+    await this.ticketsRepository.create(resultado);
+
+    return {
+      mensagem: analiseDisponivel
+        ? 'Chamado analisado com sucesso. Aguardando revisão humana.'
+        : 'Chamado recebido, mas a análise está indisponível. Necessária triagem manual.',
+      ...resultado,
+    };
+  }
+
+  /**
+   * Registra a decisão do atendente sobre a análise do chamado.
+   */
+  async review(
+    id: string,
+    data: ReviewTicketDto,
+  ): Promise<TicketAnalysisResult> {
+    const chamado = await this.findById(id);
+
+    if (chamado.revisaoHumana.status !== 'PENDENTE') {
+      throw new BadRequestException(
+        'Esta revisão humana já foi concluída.',
+      );
+    }
+
+    const statusAtual = chamado.ticket.status;
+
+    let categoriaFinal: TicketCategory;
+    let setorFinal: SupportDepartment;
+    let statusDestino: TicketAnalysisResult['ticket']['status'];
+
+    if (data.decisao === 'APROVAR') {
+      if (statusAtual !== 'AGUARDANDO_REVISAO_HUMANA') {
+        throw new BadRequestException(
+          'Este chamado não possui uma recomendação disponível para aprovação.',
+        );
+      }
+
+      if (
+        chamado.analise.categoria === null ||
+        chamado.direcionamento === null
+      ) {
+        throw new BadRequestException(
+          'Não existe recomendação válida da IA para aprovar. Utilize a classificação manual.',
+        );
+      }
+
+      categoriaFinal = chamado.analise.categoria;
+      setorFinal = chamado.direcionamento.setor;
+      statusDestino = 'APROVADO';
+    } else if (data.decisao === 'CORRIGIR') {
+      if (statusAtual !== 'AGUARDANDO_REVISAO_HUMANA') {
+        throw new BadRequestException(
+          'A correção exige um chamado aguardando revisão humana.',
+        );
+      }
+
+      if (!data.categoria || !data.setor) {
+        throw new BadRequestException(
+          'Categoria e setor são obrigatórios para corrigir a classificação.',
+        );
+      }
+
+      if (data.setor === 'TRIAGEM_MANUAL') {
+        throw new BadRequestException(
+          'TRIAGEM_MANUAL não pode ser utilizada como setor final.',
+        );
+      }
+
+      categoriaFinal = data.categoria;
+      setorFinal = data.setor;
+      statusDestino = 'CORRIGIDO';
+    } else if (data.decisao === 'CLASSIFICAR_MANUALMENTE') {
+      if (statusAtual !== 'TRIAGEM_MANUAL') {
+        throw new BadRequestException(
+          'A classificação manual exige um chamado encaminhado para triagem manual.',
+        );
+      }
+
+      if (!data.categoria || !data.setor) {
+        throw new BadRequestException(
+          'Categoria e setor são obrigatórios para a classificação manual.',
+        );
+      }
+
+      if (data.setor === 'TRIAGEM_MANUAL') {
+        throw new BadRequestException(
+          'TRIAGEM_MANUAL não pode ser utilizada como setor final.',
+        );
+      }
+
+      categoriaFinal = data.categoria;
+      setorFinal = data.setor;
+      statusDestino = 'CLASSIFICADO_MANUALMENTE';
+    } else {
+      throw new BadRequestException(
+        'Decisão de revisão humana inválida.',
+      );
+    }
+
+    const revisaoHumana = this.humanReviewService.decide(
+      chamado.revisaoHumana,
+      data.decisao,
+      data.responsavel,
+      categoriaFinal,
+      setorFinal,
+    );
+
+    const direcionamentoFinal =
+      data.decisao === 'APROVAR'
+        ? chamado.direcionamento
+        : {
+            setor: setorFinal,
+            justificativa: `Direcionamento definido pelo responsável pela revisão: ${data.responsavel.trim()}.`,
+          };
+
+    chamado.ticket.status = this.stateMachine.transition(
+      statusAtual,
+      statusDestino,
+    );
+
+    chamado.revisaoHumana = revisaoHumana;
+    chamado.direcionamento = direcionamentoFinal;
+
+    await this.ticketsRepository.update(chamado);
+
+    return chamado;
+  }
+
+  /**
+   * Retorna todos os chamados persistidos.
+   */
+  async findAll(): Promise<TicketAnalysisResult[]> {
+    return this.ticketsRepository.findAll();
+  }
+
+  /**
+   * Busca um chamado pelo identificador.
+   *
+   * @throws NotFoundException quando o chamado não existe.
+   */
+  async findById(id: string): Promise<TicketAnalysisResult> {
+    const chamado = await this.ticketsRepository.findById(id);
+
+    if (!chamado) {
+      throw new NotFoundException('Chamado não encontrado.');
+    }
+
+    return chamado;
   }
 
   private isValidAnalysis(value: unknown): value is AiAnalysis {

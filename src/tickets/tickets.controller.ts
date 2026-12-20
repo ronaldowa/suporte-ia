@@ -1,6 +1,15 @@
 
-import { Body, Controller, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
+
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
+import { ReviewTicketDto } from './dto/review-ticket.dto.js';
 import { TicketsService } from './tickets.service.js';
 
 /**
@@ -13,13 +22,37 @@ export class TicketsController {
   ) {}
 
   /**
-   * Recebe os dados e solicita a criação de um chamado.
-   *
-   * @param data - Dados validados do chamado.
-   * @returns Confirmação de recebimento.
+   * Cria um novo chamado.
    */
   @Post()
   create(@Body() data: CreateTicketDto) {
     return this.ticketsService.create(data);
+  }
+
+  /**
+   * Lista todos os chamados persistidos.
+   */
+  @Get()
+  findAll() {
+    return this.ticketsService.findAll();
+  }
+
+  /**
+   * Consulta um chamado pelo identificador.
+   */
+  @Get(':id')
+  findById(@Param('id') id: string) {
+    return this.ticketsService.findById(id);
+  }
+
+  /**
+   * Registra a decisão humana sobre a recomendação da IA.
+   */
+  @Patch(':id/review')
+  review(
+    @Param('id') id: string,
+    @Body() data: ReviewTicketDto,
+  ) {
+    return this.ticketsService.review(id, data);
   }
 }
