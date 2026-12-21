@@ -1,4 +1,3 @@
-
 import type {
   AiAnalysis,
   TicketCategory,
@@ -14,6 +13,7 @@ import type {
 export type TicketStatus =
   | 'RECEBIDO'
   | 'EM_ANALISE'
+  | 'AGUARDANDO_RESPOSTA_CLIENTE'
   | 'AGUARDANDO_CLIENTE'
   | 'TRIAGEM_MANUAL'
   | 'AGUARDANDO_REVISAO_HUMANA'
@@ -23,6 +23,43 @@ export type TicketStatus =
   | 'ATRIBUIDO'
   | 'RESPOSTA_PENDENTE_APROVACAO'
   | 'CONCLUIDO';
+
+/**
+ * Estados possíveis da investigação conduzida pela IA.
+ */
+export type InvestigationStatus =
+  | 'EM_ANDAMENTO'
+  | 'CONCLUIDA'
+  | 'ENCAMINHADA_TRIAGEM_MANUAL';
+
+/**
+ * Identifica quem enviou cada mensagem da conversa.
+ */
+export type TicketMessageSender =
+  | 'CLIENTE'
+  | 'IA'
+  | 'ATENDENTE';
+
+/**
+ * Mensagem registrada na conversa do chamado.
+ */
+export interface TicketMessage {
+  id: string;
+  remetente: TicketMessageSender;
+  conteudo: string;
+  dataHora: string;
+}
+
+/**
+ * Controle do processo investigativo da IA.
+ */
+export interface TicketInvestigation {
+  status: InvestigationStatus;
+  perguntasRealizadas: number;
+  limitePerguntas: 3;
+  informacoesFaltantes: string[];
+  ultimaPergunta: string | null;
+}
 
 /**
  * Estados da revisão humana.
@@ -70,16 +107,18 @@ export interface Ticket {
   cliente: string;
   mensagem: string;
   historico: string[];
+  mensagens: TicketMessage[];
   status: TicketStatus;
 }
 
 /**
- * Estrutura consolidada da análise e revisão do chamado.
+ * Estrutura consolidada da análise, investigação e revisão do chamado.
  */
 export interface TicketAnalysisResult {
   ticket: Ticket;
   analise: AiAnalysis;
+  investigacao: TicketInvestigation;
   direcionamento: RoutingResult | null;
-  revisaoHumana: HumanReview;
+  revisaoHumana: HumanReview | null;
   atribuicao: TicketAssignment;
 }

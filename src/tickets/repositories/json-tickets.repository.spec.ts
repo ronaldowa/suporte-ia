@@ -29,6 +29,14 @@ describe('JsonTicketsRepository', () => {
       cliente: 'Cliente de teste',
       mensagem: 'Meu pedido ainda não chegou.',
       historico: [],
+      mensagens: [
+        {
+          id: `message-${id}`,
+          remetente: 'CLIENTE',
+          conteudo: 'Meu pedido ainda não chegou.',
+          dataHora: '2026-12-19T22:00:00.000Z',
+        },
+      ],
       status: 'AGUARDANDO_REVISAO_HUMANA',
     },
     analise: {
@@ -36,6 +44,13 @@ describe('JsonTicketsRepository', () => {
       confianca: 0.95,
       justificativa: 'O cliente relata atraso na entrega.',
       resumo: 'Problema relacionado à entrega.',
+    },
+    investigacao: {
+      status: 'CONCLUIDA',
+      perguntasRealizadas: 0,
+      limitePerguntas: 3,
+      informacoesFaltantes: [],
+      ultimaPergunta: null,
     },
     direcionamento: {
       setor: 'LOGISTICA',
@@ -154,7 +169,7 @@ describe('JsonTicketsRepository', () => {
         status: 'APROVADO',
       },
       revisaoHumana: {
-        ...originalTicket.revisaoHumana,
+        obrigatoria: true,
         status: 'APROVADA',
         decisao: 'APROVAR',
         responsavel: 'Atendente de teste',
@@ -170,7 +185,7 @@ describe('JsonTicketsRepository', () => {
 
     expect(result).toEqual(updatedTicket);
     expect(result?.ticket.status).toBe('APROVADO');
-    expect(result?.revisaoHumana.status).toBe('APROVADA');
+    expect(result?.revisaoHumana?.status).toBe('APROVADA');
   });
 
   it('não deve atualizar um chamado inexistente', async () => {
@@ -217,4 +232,3 @@ describe('JsonTicketsRepository', () => {
     ).rejects.toThrow(InternalServerErrorException);
   });
 });
-

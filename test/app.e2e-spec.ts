@@ -88,7 +88,7 @@ describe('Aplicação (e2e)', () => {
       .expect('Hello World!');
   });
 
-  it('POST /tickets deve analisar e direcionar um chamado aguardando revisão humana', async () => {
+  it('POST /tickets deve iniciar a investigação sem gerar direcionamento ou revisão humana', async () => {
     const resposta = await request(app.getHttpServer())
       .post('/tickets')
       .send({
@@ -99,35 +99,41 @@ describe('Aplicação (e2e)', () => {
       .expect(201);
 
     expect(resposta.body.mensagem).toBe(
-      'Chamado analisado com sucesso. Aguardando revisão humana.',
+      'Chamado recebido. Investigação em andamento.',
     );
 
     expect(resposta.body.ticket.id).toBeTruthy();
     expect(resposta.body.ticket.cliente).toBe('João');
-    expect(resposta.body.ticket.status).toBe(
-      'AGUARDANDO_REVISAO_HUMANA',
-    );
+    expect(resposta.body.ticket.status).toBe('EM_ANALISE');
 
     expect(resposta.body.analise.categoria).toBe('ENTREGA');
-    expect(resposta.body.direcionamento.setor).toBe('LOGISTICA');
 
-    expect(resposta.body.revisaoHumana).toEqual({
-      obrigatoria: true,
-      status: 'PENDENTE',
-      decisao: null,
-      responsavel: null,
-      dataDecisao: null,
-      categoriaFinal: null,
-      setorFinal: null,
+    expect(resposta.body.investigacao).toMatchObject({
+      status: 'EM_ANDAMENTO',
+      perguntasRealizadas: 0,
+      limitePerguntas: 3,
+      informacoesFaltantes: [],
+      ultimaPergunta: null,
     });
+
+    expect(resposta.body.direcionamento).toBeNull();
+    expect(resposta.body.revisaoHumana).toBeNull();
 
     expect(resposta.body.atribuicao).toEqual({
       realizada: false,
       responsavel: null,
     });
+
+    expect(resposta.body.ticket.mensagens).toHaveLength(1);
+    expect(resposta.body.ticket.mensagens[0]).toMatchObject({
+      remetente: 'CLIENTE',
+      conteudo: 'Meu pedido ainda não chegou.',
+    });
+
+    expect(ticketsRepositoryMock.create).toHaveBeenCalledTimes(1);
   });
 
-  it('deve encaminhar para triagem manual quando a IA falhar e permitir classificação humana', async () => {
+  it('deve manter a investigação em andamento quando a IA falhar', async () => {
     aiServiceMock.analyze.mockRejectedValueOnce(
       new Error('Falha simulada na análise da IA.'),
     );
@@ -140,57 +146,37 @@ describe('Aplicação (e2e)', () => {
       })
       .expect(201);
 
-    expect(criacao.body.ticket.status).toBe('TRIAGEM_MANUAL');
-    expect(criacao.body.analise.categoria).toBeNull();
-    expect(criacao.body.direcionamento).toBeNull();
-    expect(criacao.body.revisaoHumana.status).toBe('PENDENTE');
-    expect(criacao.body.atribuicao.realizada).toBe(false);
-
-    const id = criacao.body.ticket.id as string;
-
-    const classificacao = await request(app.getHttpServer())
-      .patch(`/tickets/${id}/review`)
-      .send({
-        decisao: 'CLASSIFICAR_MANUALMENTE',
-        responsavel: 'Administrador',
-        categoria: 'PRODUTO',
-        setor: 'SUPORTE_PRODUTOS',
-      })
-      .expect(200);
-
-    expect(classificacao.body.ticket.status).toBe(
-      'CLASSIFICADO_MANUALMENTE',
+    expect(criacao.body.mensagem).toBe(
+      'Chamado recebido. Investigação em andamento.',
     );
-    expect(classificacao.body.revisaoHumana).toMatchObject({
-      obrigatoria: true,
-      status: 'CLASSIFICADA_MANUALMENTE',
-      decisao: 'CLASSIFICAR_MANUALMENTE',
-      responsavel: 'Administrador',
-      categoriaFinal: 'PRODUTO',
-      setorFinal: 'SUPORTE_PRODUTOS',
+
+    expect(criacao.body.ticket.status).toBe('EM_ANALISE');
+    expect(criacao.body.analise.categoria).toBeNull();
+
+    expect(criacao.body.investigacao).toMatchObject({
+      status: 'EM_ANDAMENTO',
+      perguntasRealizadas: 0,
+      limitePerguntas: 3,
     });
-    expect(classificacao.body.revisaoHumana.dataDecisao).toBeTruthy();
-    expect(classificacao.body.direcionamento).toMatchObject({
-      setor: 'SUPORTE_PRODUTOS',
-    });
-    expect(classificacao.body.atribuicao).toEqual({
+
+    expect(criacao.body.direcionamento).toBeNull();
+    expect(criacao.body.revisaoHumana).toBeNull();
+
+    expect(criacao.body.atribuicao).toEqual({
       realizada: false,
       responsavel: null,
     });
+
+    const id = criacao.body.ticket.id as string;
 
     const consulta = await request(app.getHttpServer())
       .get(`/tickets/${id}`)
       .expect(200);
 
-    expect(consulta.body.ticket.status).toBe(
-      'CLASSIFICADO_MANUALMENTE',
-    );
-    expect(consulta.body.revisaoHumana.decisao).toBe(
-      'CLASSIFICAR_MANUALMENTE',
-    );
-    expect(consulta.body.direcionamento.setor).toBe(
-      'SUPORTE_PRODUTOS',
-    );
+    expect(consulta.body.ticket.status).toBe('EM_ANALISE');
+    expect(consulta.body.investigacao.status).toBe('EM_ANDAMENTO');
+    expect(consulta.body.analise.categoria).toBeNull();
+    expect(consulta.body.revisaoHumana).toBeNull();
   });
 
   it('deve rejeitar cliente vazio', () => {

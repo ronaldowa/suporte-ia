@@ -1,3 +1,4 @@
+
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { TicketStateMachineService } from './ticket-state-machine.service.js';
@@ -8,6 +9,24 @@ describe('TicketStateMachineService', () => {
   describe('canTransition', () => {
     it('deve permitir RECEBIDO -> EM_ANALISE', () => {
       expect(service.canTransition('RECEBIDO', 'EM_ANALISE')).toBe(true);
+    });
+
+    it('deve permitir EM_ANALISE -> AGUARDANDO_RESPOSTA_CLIENTE', () => {
+      expect(
+        service.canTransition(
+          'EM_ANALISE',
+          'AGUARDANDO_RESPOSTA_CLIENTE',
+        ),
+      ).toBe(true);
+    });
+
+    it('deve permitir AGUARDANDO_RESPOSTA_CLIENTE -> EM_ANALISE', () => {
+      expect(
+        service.canTransition(
+          'AGUARDANDO_RESPOSTA_CLIENTE',
+          'EM_ANALISE',
+        ),
+      ).toBe(true);
     });
 
     it('deve permitir EM_ANALISE -> AGUARDANDO_REVISAO_HUMANA', () => {

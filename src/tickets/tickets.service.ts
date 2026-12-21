@@ -6,13 +6,14 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { ReviewTicketDto } from './dto/review-ticket.dto.js';
 import { AiService } from '../ai/ai.service.js';
-import { RoutingService } from '../routing/routing.service.js';
 import { HumanReviewService } from './review/human-review.service.js';
 import { TicketStateMachineService } from './workflow/ticket-state-machine.service.js';
 import { TicketsRepository } from './repositories/tickets.repository.js';
+
 import type {
   AiAnalysis,
   TicketCategory,
@@ -32,18 +33,26 @@ const CATEGORIAS_PERMITIDAS: TicketCategory[] = [
   'OUTROS',
 ];
 
+const LIMITE_PERGUNTAS_INVESTIGACAO = 3;
+
 @Injectable()
 export class TicketsService {
   private readonly logger = new Logger(TicketsService.name);
 
   constructor(
     private readonly aiService: AiService,
-    private readonly routingService: RoutingService,
     private readonly humanReviewService: HumanReviewService,
     private readonly stateMachine: TicketStateMachineService,
     private readonly ticketsRepository: TicketsRepository,
   ) {}
 
+  /**
+   * Cria um chamado e inicia o processo de investigação.
+   *
+   * A análise atual é preliminar.
+   * A investigação permanece aberta até a implementação
+   * do fluxo conversacional da IA.
+   */
   async create(
     data: CreateTicketDto,
   ): Promise<TicketAnalysisResult & { mensagem: string }> {
@@ -54,6 +63,14 @@ export class TicketsService {
       cliente: data.cliente,
       mensagem: data.mensagem,
       historico,
+      mensagens: [
+        {
+          id: randomUUID(),
+          remetente: 'CLIENTE',
+          conteudo: data.mensagem,
+          dataHora: new Date().toISOString(),
+        },
+      ],
       status: 'RECEBIDO',
     };
 
@@ -63,7 +80,6 @@ export class TicketsService {
     );
 
     let analise: AiAnalysis;
-    let analiseDisponivel = true;
 
     try {
       const resposta: unknown = await this.aiService.analyze(
@@ -78,42 +94,32 @@ export class TicketsService {
       analise = resposta;
     } catch (error: unknown) {
       this.logger.error(
-        'Falha na análise do chamado pela IA.',
+        'Falha na análise preliminar do chamado pela IA.',
         error instanceof Error
           ? `${error.name}: ${error.message}`
           : 'Erro desconhecido.',
       );
 
-      analiseDisponivel = false;
-
       analise = {
         categoria: null,
         confianca: 0,
-        justificativa: 'Não foi possível validar a análise da IA.',
-        resumo: 'Análise indisponível. Necessária revisão humana.',
+        justificativa: 'Não foi possível validar a análise preliminar da IA.',
+        resumo: 'A investigação precisa continuar.',
       };
     }
-
-    ticket.status = this.stateMachine.transition(
-      ticket.status,
-      analiseDisponivel
-        ? 'AGUARDANDO_REVISAO_HUMANA'
-        : 'TRIAGEM_MANUAL',
-    );
-
-    const direcionamento =
-      analiseDisponivel && analise.categoria !== null
-        ? this.routingService.suggest(analise.categoria)
-        : null;
-
-    const revisaoHumana =
-      this.humanReviewService.createPending();
 
     const resultado: TicketAnalysisResult = {
       ticket,
       analise,
-      direcionamento,
-      revisaoHumana,
+      investigacao: {
+        status: 'EM_ANDAMENTO',
+        perguntasRealizadas: 0,
+        limitePerguntas: LIMITE_PERGUNTAS_INVESTIGACAO,
+        informacoesFaltantes: [],
+        ultimaPergunta: null,
+      },
+      direcionamento: null,
+      revisaoHumana: null,
       atribuicao: {
         realizada: false,
         responsavel: null,
@@ -123,10 +129,8 @@ export class TicketsService {
     await this.ticketsRepository.create(resultado);
 
     return {
-      mensagem: analiseDisponivel
-        ? 'Chamado analisado com sucesso. Aguardando revisão humana.'
-        : 'Chamado recebido, mas a análise está indisponível. Necessária triagem manual.',
       ...resultado,
+      mensagem: 'Chamado recebido. Investigação em andamento.',
     };
   }
 
@@ -138,6 +142,18 @@ export class TicketsService {
     data: ReviewTicketDto,
   ): Promise<TicketAnalysisResult> {
     const chamado = await this.findById(id);
+
+    if (chamado.investigacao.status === 'EM_ANDAMENTO') {
+      throw new BadRequestException(
+        'A revisão humana não está disponível enquanto a investigação estiver em andamento.',
+      );
+    }
+
+    if (chamado.revisaoHumana === null) {
+      throw new BadRequestException(
+        'Este chamado ainda não possui uma revisão humana disponível.',
+      );
+    }
 
     if (chamado.revisaoHumana.status !== 'PENDENTE') {
       throw new BadRequestException(
@@ -258,8 +274,6 @@ export class TicketsService {
 
   /**
    * Busca um chamado pelo identificador.
-   *
-   * @throws NotFoundException quando o chamado não existe.
    */
   async findById(id: string): Promise<TicketAnalysisResult> {
     const chamado = await this.ticketsRepository.findById(id);
@@ -271,6 +285,9 @@ export class TicketsService {
     return chamado;
   }
 
+  /**
+   * Valida a estrutura da análise preliminar recebida da IA.
+   */
   private isValidAnalysis(value: unknown): value is AiAnalysis {
     if (
       typeof value !== 'object' ||

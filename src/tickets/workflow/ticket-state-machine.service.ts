@@ -1,3 +1,4 @@
+
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { TicketStatus } from '../interfaces/ticket.interface.js';
 
@@ -10,9 +11,12 @@ export class TicketStateMachineService {
     RECEBIDO: ['EM_ANALISE'],
 
     EM_ANALISE: [
+      'AGUARDANDO_RESPOSTA_CLIENTE',
       'AGUARDANDO_REVISAO_HUMANA',
       'TRIAGEM_MANUAL',
     ],
+
+    AGUARDANDO_RESPOSTA_CLIENTE: ['EM_ANALISE'],
 
     AGUARDANDO_CLIENTE: [
       'ATRIBUIDO',
@@ -42,9 +46,6 @@ export class TicketStateMachineService {
     CONCLUIDO: [],
   };
 
-  /**
-   * Verifica se uma transição de estado é permitida.
-   */
   canTransition(
     currentStatus: TicketStatus,
     nextStatus: TicketStatus,
@@ -52,9 +53,6 @@ export class TicketStateMachineService {
     return this.transitions[currentStatus].includes(nextStatus);
   }
 
-  /**
-   * Valida e retorna o próximo estado do chamado.
-   */
   transition(
     currentStatus: TicketStatus,
     nextStatus: TicketStatus,
