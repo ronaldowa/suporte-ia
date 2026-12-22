@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
+import { CustomerResponseDto } from './dto/customer-response.dto.js';
 import { ReviewTicketDto } from './dto/review-ticket.dto.js';
 import { TicketsService } from './tickets.service.js';
 
@@ -43,6 +44,17 @@ export class TicketsController {
   @Get(':id')
   findById(@Param('id') id: string) {
     return this.ticketsService.findById(id);
+  }
+
+  /**
+   * Registra a resposta complementar do cliente.
+   */
+  @Post(':id/responses')
+  respondToInvestigation(
+    @Param('id') id: string,
+    @Body() data: CustomerResponseDto,
+  ) {
+    return this.ticketsService.respondToInvestigation(id, data);
   }
 
   /**

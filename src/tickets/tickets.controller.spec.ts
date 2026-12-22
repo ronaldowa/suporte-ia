@@ -12,6 +12,7 @@ describe('TicketsController', () => {
     create: vi.fn(),
     findAll: vi.fn(),
     findById: vi.fn(),
+    respondToInvestigation: vi.fn(),
     review: vi.fn(),
   };
 
@@ -103,6 +104,36 @@ describe('TicketsController', () => {
     await expect(
       controller.findById('ticket-inexistente'),
     ).rejects.toThrow('Chamado não encontrado.');
+  });
+
+  it('deve encaminhar a resposta complementar do cliente para o serviço', async () => {
+    const id = 'ticket-001';
+
+    const dados = {
+      resposta: 'Meu pedido está atrasado há cinco dias.',
+    };
+
+    const respostaEsperada = {
+      ticket: {
+        id,
+        status: 'EM_ANALISE',
+      },
+    };
+
+    ticketsServiceMock.respondToInvestigation.mockResolvedValue(
+      respostaEsperada,
+    );
+
+    const resultado = await controller.respondToInvestigation(
+      id,
+      dados,
+    );
+
+    expect(
+      ticketsServiceMock.respondToInvestigation,
+    ).toHaveBeenCalledWith(id, dados);
+
+    expect(resultado).toEqual(respostaEsperada);
   });
 
   it('deve encaminhar a decisão humana para o serviço', async () => {

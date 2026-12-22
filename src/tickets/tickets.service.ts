@@ -3,66 +3,53 @@ import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { ReviewTicketDto } from './dto/review-ticket.dto.js';
-import { AiService } from '../ai/ai.service.js';
+import { CustomerResponseDto } from './dto/customer-response.dto.js';
+
+import { InvestigationService } from '../ai/investigation.service.js';
 import { HumanReviewService } from './review/human-review.service.js';
 import { TicketStateMachineService } from './workflow/ticket-state-machine.service.js';
 import { TicketsRepository } from './repositories/tickets.repository.js';
+import { RoutingService } from '../routing/routing.service.js';
 
 import type {
   AiAnalysis,
   TicketCategory,
 } from '../ai/interfaces/ai-analysis.interface.js';
+import type { InvestigationDecision } from '../ai/interfaces/investigation-decision.interface.js';
 import type { SupportDepartment } from '../routing/interfaces/routing.interface.js';
 import type {
   Ticket,
   TicketAnalysisResult,
 } from './interfaces/ticket.interface.js';
 
-const CATEGORIAS_PERMITIDAS: TicketCategory[] = [
-  'ENTREGA',
-  'PAGAMENTO',
-  'TROCA_DEVOLUCAO',
-  'CANCELAMENTO',
-  'PRODUTO',
-  'OUTROS',
-];
-
 const LIMITE_PERGUNTAS_INVESTIGACAO = 3;
 
 @Injectable()
 export class TicketsService {
-  private readonly logger = new Logger(TicketsService.name);
-
   constructor(
-    private readonly aiService: AiService,
+    private readonly investigationService: InvestigationService,
+    private readonly routingService: RoutingService,
     private readonly humanReviewService: HumanReviewService,
     private readonly stateMachine: TicketStateMachineService,
     private readonly ticketsRepository: TicketsRepository,
   ) {}
 
   /**
-   * Cria um chamado e inicia o processo de investigação.
-   *
-   * A análise atual é preliminar.
-   * A investigação permanece aberta até a implementação
-   * do fluxo conversacional da IA.
+   * Cria um chamado e inicia sua investigação pela IA.
    */
   async create(
     data: CreateTicketDto,
   ): Promise<TicketAnalysisResult & { mensagem: string }> {
-    const historico = data.historico ?? [];
-
     const ticket: Ticket = {
       id: randomUUID(),
       cliente: data.cliente,
       mensagem: data.mensagem,
-      historico,
+      historico: data.historico ?? [],
       mensagens: [
         {
           id: randomUUID(),
@@ -79,38 +66,9 @@ export class TicketsService {
       'EM_ANALISE',
     );
 
-    let analise: AiAnalysis;
-
-    try {
-      const resposta: unknown = await this.aiService.analyze(
-        data.mensagem,
-        historico,
-      );
-
-      if (!this.isValidAnalysis(resposta)) {
-        throw new Error('Resposta da IA inválida.');
-      }
-
-      analise = resposta;
-    } catch (error: unknown) {
-      this.logger.error(
-        'Falha na análise preliminar do chamado pela IA.',
-        error instanceof Error
-          ? `${error.name}: ${error.message}`
-          : 'Erro desconhecido.',
-      );
-
-      analise = {
-        categoria: null,
-        confianca: 0,
-        justificativa: 'Não foi possível validar a análise preliminar da IA.',
-        resumo: 'A investigação precisa continuar.',
-      };
-    }
-
     const resultado: TicketAnalysisResult = {
       ticket,
-      analise,
+      analise: this.createEmptyAnalysis(),
       investigacao: {
         status: 'EM_ANDAMENTO',
         perguntasRealizadas: 0,
@@ -126,11 +84,175 @@ export class TicketsService {
       },
     };
 
+    const decisao = await this.investigationService.decide(
+      data.mensagem,
+      ticket.historico,
+      0,
+      [],
+    );
+
+    const mensagem = this.applyInvestigationDecision(
+      resultado,
+      decisao,
+    );
+
     await this.ticketsRepository.create(resultado);
 
     return {
       ...resultado,
-      mensagem: 'Chamado recebido. Investigação em andamento.',
+      mensagem,
+    };
+  }
+
+  /**
+   * Registra a resposta do cliente e continua a investigação.
+   */
+  async respondToInvestigation(
+    id: string,
+    data: CustomerResponseDto,
+  ): Promise<TicketAnalysisResult & { mensagem: string }> {
+    const chamado = await this.findById(id);
+
+    if (
+      chamado.ticket.status !== 'AGUARDANDO_RESPOSTA_CLIENTE' ||
+      chamado.investigacao.status !== 'EM_ANDAMENTO'
+    ) {
+      throw new BadRequestException(
+        'Este chamado não está aguardando uma resposta do cliente.',
+      );
+    }
+
+    chamado.ticket.mensagens.push({
+      id: randomUUID(),
+      remetente: 'CLIENTE',
+      conteudo: data.resposta,
+      dataHora: new Date().toISOString(),
+    });
+
+    chamado.ticket.status = this.stateMachine.transition(
+      chamado.ticket.status,
+      'EM_ANALISE',
+    );
+
+    const historico = [
+      ...chamado.ticket.historico,
+      ...chamado.ticket.mensagens.map(
+        (mensagem) => `${mensagem.remetente}: ${mensagem.conteudo}`,
+      ),
+    ];
+
+    const perguntasAnteriores = chamado.ticket.mensagens
+      .filter((mensagem) => mensagem.remetente === 'IA')
+      .map((mensagem) => mensagem.conteudo);
+
+    const decisao = await this.investigationService.decide(
+      data.resposta,
+      historico,
+      chamado.investigacao.perguntasRealizadas,
+      perguntasAnteriores,
+    );
+
+    const mensagem = this.applyInvestigationDecision(
+      chamado,
+      decisao,
+    );
+
+    await this.ticketsRepository.update(chamado);
+
+    return {
+      ...chamado,
+      mensagem,
+    };
+  }
+
+  /**
+   * Aplica a decisão do motor de investigação ao chamado.
+   */
+  private applyInvestigationDecision(
+    chamado: TicketAnalysisResult,
+    decisao: InvestigationDecision,
+  ): string {
+    if (decisao.decisao === 'PERGUNTAR') {
+      chamado.investigacao.perguntasRealizadas += 1;
+      chamado.investigacao.informacoesFaltantes =
+        decisao.informacoesFaltantes;
+      chamado.investigacao.ultimaPergunta = decisao.pergunta;
+      chamado.investigacao.status = 'EM_ANDAMENTO';
+
+      chamado.ticket.mensagens.push({
+        id: randomUUID(),
+        remetente: 'IA',
+        conteudo: decisao.pergunta!,
+        dataHora: new Date().toISOString(),
+      });
+
+      chamado.ticket.status = this.stateMachine.transition(
+        chamado.ticket.status,
+        'AGUARDANDO_RESPOSTA_CLIENTE',
+      );
+
+      chamado.direcionamento = null;
+      chamado.revisaoHumana = null;
+
+      return 'O chamado precisa de informações complementares. Aguardando resposta do cliente.';
+    }
+
+    if (decisao.decisao === 'CONCLUIR' && decisao.analise) {
+      const categoria = decisao.analise.categoria;
+
+      if (categoria !== null) {
+        const direcionamento = this.routingService.suggest(categoria);
+
+        if (direcionamento.setor !== 'TRIAGEM_MANUAL') {
+          chamado.analise = decisao.analise;
+          chamado.direcionamento = direcionamento;
+          chamado.investigacao.status = 'CONCLUIDA';
+          chamado.investigacao.informacoesFaltantes = [];
+          chamado.investigacao.ultimaPergunta = null;
+          chamado.revisaoHumana =
+            this.humanReviewService.createPending();
+
+          chamado.ticket.status = this.stateMachine.transition(
+            chamado.ticket.status,
+            'AGUARDANDO_REVISAO_HUMANA',
+          );
+
+          return 'Investigação concluída. Recomendação aguardando revisão humana.';
+        }
+      }
+    }
+
+    // Decisões TRIAGEM_MANUAL e conclusões sem categoria válida.
+    chamado.analise =
+      decisao.decisao === 'CONCLUIR' && decisao.analise
+        ? decisao.analise
+        : this.createEmptyAnalysis();
+
+    chamado.investigacao.status = 'ENCAMINHADA_TRIAGEM_MANUAL';
+    chamado.investigacao.informacoesFaltantes =
+      decisao.informacoesFaltantes;
+    chamado.investigacao.ultimaPergunta = null;
+    chamado.direcionamento = null;
+    chamado.revisaoHumana =
+      this.humanReviewService.createPending();
+
+    chamado.ticket.status = this.stateMachine.transition(
+      chamado.ticket.status,
+      'TRIAGEM_MANUAL',
+    );
+
+    return 'Chamado encaminhado para triagem manual.';
+  }
+
+  /**
+   * Cria uma análise neutra enquanto não existe classificação concluída.
+   */
+  private createEmptyAnalysis(): AiAnalysis {
+    return {
+      categoria: null,
+      confianca: 0,
+      justificativa: 'A classificação ainda não foi concluída.',
+      resumo: 'Investigação em andamento.',
     };
   }
 
@@ -283,48 +405,5 @@ export class TicketsService {
     }
 
     return chamado;
-  }
-
-  /**
-   * Valida a estrutura da análise preliminar recebida da IA.
-   */
-  private isValidAnalysis(value: unknown): value is AiAnalysis {
-    if (
-      typeof value !== 'object' ||
-      value === null ||
-      Array.isArray(value)
-    ) {
-      return false;
-    }
-
-    const analise = value as Record<string, unknown>;
-
-    const categoriaValida =
-      analise.categoria === null ||
-      (typeof analise.categoria === 'string' &&
-        CATEGORIAS_PERMITIDAS.includes(
-          analise.categoria as TicketCategory,
-        ));
-
-    const confiancaValida =
-      typeof analise.confianca === 'number' &&
-      Number.isFinite(analise.confianca) &&
-      analise.confianca >= 0 &&
-      analise.confianca <= 1;
-
-    const justificativaValida =
-      typeof analise.justificativa === 'string' &&
-      analise.justificativa.trim().length > 0;
-
-    const resumoValido =
-      typeof analise.resumo === 'string' &&
-      analise.resumo.trim().length > 0;
-
-    return (
-      categoriaValida &&
-      confiancaValida &&
-      justificativaValida &&
-      resumoValido
-    );
   }
 }
