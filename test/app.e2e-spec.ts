@@ -6,9 +6,11 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+
 import { AppModule } from './../src/app.module.js';
-import { AiService } from './../src/ai/ai.service.js';
+import { AI_MODEL } from './../src/ai/ai.provider.js';
 import { TicketsRepository } from './../src/tickets/repositories/tickets.repository.js';
+
 import type { TicketAnalysisResult } from './../src/tickets/interfaces/ticket.interface.js';
 
 describe('Aplicação (e2e)', () => {
@@ -44,26 +46,31 @@ describe('Aplicação (e2e)', () => {
     findAll: vi.fn(async () => structuredClone(ticketsEmMemoria)),
   };
 
-  const aiServiceMock = {
-    analyze: vi.fn(),
+  const invokeMock = vi.fn();
+
+  const aiModelMock = {
+    withStructuredOutput: vi.fn(() => ({
+      invoke: invokeMock,
+    })),
   };
 
   beforeEach(async () => {
     vi.clearAllMocks();
     ticketsEmMemoria.length = 0;
 
-    aiServiceMock.analyze.mockResolvedValue({
-      categoria: 'ENTREGA',
-      confianca: 0.96,
-      justificativa: 'Problema relacionado à entrega.',
-      resumo: 'Cliente relata atraso na entrega.',
+    invokeMock.mockResolvedValue({
+      decisao: 'PERGUNTAR',
+      analise: null,
+      pergunta: 'Qual é a data prevista para a entrega?',
+      informacoesFaltantes: ['Data prevista para entrega'],
+      motivoTriagem: null,
     });
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(AiService)
-      .useValue(aiServiceMock)
+      .overrideProvider(AI_MODEL)
+      .useValue(aiModelMock)
       .overrideProvider(TicketsRepository)
       .useValue(ticketsRepositoryMock)
       .compile();
@@ -99,21 +106,23 @@ describe('Aplicação (e2e)', () => {
       .expect(201);
 
     expect(resposta.body.mensagem).toBe(
-      'Chamado recebido. Investigação em andamento.',
+      'O chamado precisa de informações complementares. Aguardando resposta do cliente.',
     );
 
     expect(resposta.body.ticket.id).toBeTruthy();
     expect(resposta.body.ticket.cliente).toBe('João');
-    expect(resposta.body.ticket.status).toBe('EM_ANALISE');
+    expect(resposta.body.ticket.status).toBe(
+      'AGUARDANDO_RESPOSTA_CLIENTE',
+    );
 
-    expect(resposta.body.analise.categoria).toBe('ENTREGA');
+    expect(resposta.body.analise.categoria).toBeNull();
 
     expect(resposta.body.investigacao).toMatchObject({
       status: 'EM_ANDAMENTO',
-      perguntasRealizadas: 0,
+      perguntasRealizadas: 1,
       limitePerguntas: 3,
-      informacoesFaltantes: [],
-      ultimaPergunta: null,
+      informacoesFaltantes: ['Data prevista para entrega'],
+      ultimaPergunta: 'Qual é a data prevista para a entrega?',
     });
 
     expect(resposta.body.direcionamento).toBeNull();
@@ -124,17 +133,24 @@ describe('Aplicação (e2e)', () => {
       responsavel: null,
     });
 
-    expect(resposta.body.ticket.mensagens).toHaveLength(1);
+    expect(resposta.body.ticket.mensagens).toHaveLength(2);
+
     expect(resposta.body.ticket.mensagens[0]).toMatchObject({
       remetente: 'CLIENTE',
       conteudo: 'Meu pedido ainda não chegou.',
     });
 
+    expect(resposta.body.ticket.mensagens[1]).toMatchObject({
+      remetente: 'IA',
+      conteudo: 'Qual é a data prevista para a entrega?',
+    });
+
     expect(ticketsRepositoryMock.create).toHaveBeenCalledTimes(1);
+    expect(invokeMock).toHaveBeenCalledTimes(1);
   });
 
-  it('deve manter a investigação em andamento quando a IA falhar', async () => {
-    aiServiceMock.analyze.mockRejectedValueOnce(
+  it('deve encaminhar para triagem manual quando a IA falhar', async () => {
+    invokeMock.mockRejectedValueOnce(
       new Error('Falha simulada na análise da IA.'),
     );
 
@@ -147,20 +163,25 @@ describe('Aplicação (e2e)', () => {
       .expect(201);
 
     expect(criacao.body.mensagem).toBe(
-      'Chamado recebido. Investigação em andamento.',
+      'Chamado encaminhado para triagem manual.',
     );
 
-    expect(criacao.body.ticket.status).toBe('EM_ANALISE');
+    expect(criacao.body.ticket.status).toBe('TRIAGEM_MANUAL');
     expect(criacao.body.analise.categoria).toBeNull();
 
     expect(criacao.body.investigacao).toMatchObject({
-      status: 'EM_ANDAMENTO',
+      status: 'ENCAMINHADA_TRIAGEM_MANUAL',
       perguntasRealizadas: 0,
       limitePerguntas: 3,
     });
 
     expect(criacao.body.direcionamento).toBeNull();
-    expect(criacao.body.revisaoHumana).toBeNull();
+
+    expect(criacao.body.revisaoHumana).toMatchObject({
+      obrigatoria: true,
+      status: 'PENDENTE',
+      decisao: null,
+    });
 
     expect(criacao.body.atribuicao).toEqual({
       realizada: false,
@@ -173,10 +194,56 @@ describe('Aplicação (e2e)', () => {
       .get(`/tickets/${id}`)
       .expect(200);
 
-    expect(consulta.body.ticket.status).toBe('EM_ANALISE');
-    expect(consulta.body.investigacao.status).toBe('EM_ANDAMENTO');
+    expect(consulta.body.ticket.status).toBe('TRIAGEM_MANUAL');
+    expect(consulta.body.investigacao.status).toBe(
+      'ENCAMINHADA_TRIAGEM_MANUAL',
+    );
     expect(consulta.body.analise.categoria).toBeNull();
-    expect(consulta.body.revisaoHumana).toBeNull();
+
+    expect(consulta.body.revisaoHumana).toMatchObject({
+      status: 'PENDENTE',
+    });
+
+    expect(ticketsRepositoryMock.create).toHaveBeenCalledTimes(1);
+    expect(ticketsRepositoryMock.findById).toHaveBeenCalledWith(id);
+  });
+
+  it('deve retornar 404 ao consultar um chamado inexistente', () => {
+    return request(app.getHttpServer())
+      .get('/tickets/nao-existe')
+      .expect(404);
+  });
+
+  it('deve retornar 404 ao tentar revisar um chamado inexistente', () => {
+    return request(app.getHttpServer())
+      .patch('/tickets/nao-existe/review')
+      .send({
+        decisao: 'APROVAR',
+        responsavel: 'Atendente',
+      })
+      .expect(404);
+  });
+
+  it('deve retornar 400 ao tentar revisar um chamado com investigação em andamento', async () => {
+    const criacao = await request(app.getHttpServer())
+      .post('/tickets')
+      .send({
+        cliente: 'Maria',
+        mensagem: 'Meu pedido está atrasado.',
+      })
+      .expect(201);
+
+    const id = criacao.body.ticket.id as string;
+
+    expect(criacao.body.investigacao.status).toBe('EM_ANDAMENTO');
+
+    return request(app.getHttpServer())
+      .patch(`/tickets/${id}/review`)
+      .send({
+        decisao: 'APROVAR',
+        responsavel: 'Atendente',
+      })
+      .expect(400);
   });
 
   it('deve rejeitar cliente vazio', () => {
