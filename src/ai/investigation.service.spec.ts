@@ -181,4 +181,90 @@ describe('InvestigationService', () => {
     expect(resultado.decisao).toBe('TRIAGEM_MANUAL');
     expect(invoke).not.toHaveBeenCalled();
   });
+
+  it('não deve repetir pergunta com diferenças de pontuação e acentuação', async () => {
+    invoke.mockResolvedValue({
+      decisao: 'PERGUNTAR',
+      analise: null,
+      pergunta: 'QUAL É O NÚMERO DO PEDIDO!!!',
+      informacoesFaltantes: ['Número do pedido'],
+      motivoTriagem: null,
+    });
+
+    const resultado = await service.decide(
+      'Ainda preciso de ajuda.',
+      [],
+      1,
+      ['Qual e o numero do pedido?'],
+    );
+
+    expect(resultado.decisao).toBe('TRIAGEM_MANUAL');
+    expect(resultado.pergunta).toBeNull();
+    expect(invoke).toHaveBeenCalledOnce();
+  });
+
+  it('não deve repetir pergunta com diferenças de espaços', async () => {
+    invoke.mockResolvedValue({
+      decisao: 'PERGUNTAR',
+      analise: null,
+      pergunta: 'Qual   é   o número   do pedido?',
+      informacoesFaltantes: ['Número do pedido'],
+      motivoTriagem: null,
+    });
+
+    const resultado = await service.decide(
+      'Ainda preciso de ajuda.',
+      [],
+      1,
+      ['Qual é o número do pedido?'],
+    );
+
+    expect(resultado.decisao).toBe('TRIAGEM_MANUAL');
+    expect(resultado.pergunta).toBeNull();
+  });
+
+  it('deve encaminhar para triagem quando o modelo retornar decisão inválida', async () => {
+    invoke.mockResolvedValue({
+      decisao: 'PERGUNTAR',
+      analise: null,
+      pergunta: null,
+      informacoesFaltantes: ['Número do pedido'],
+      motivoTriagem: null,
+    });
+
+    const resultado = await service.decide(
+      'Meu pedido não chegou.',
+      [],
+      0,
+      [],
+    );
+
+    expect(resultado.decisao).toBe('TRIAGEM_MANUAL');
+    expect(invoke).toHaveBeenCalledOnce();
+    expect(resultado.motivoTriagem).toBe(
+      'Não foi possível concluir a investigação automaticamente.',
+    );
+  });
+
+  it('deve manter a decisão de triagem quando o modelo retornar motivo válido', async () => {
+    invoke.mockResolvedValue({
+      decisao: 'TRIAGEM_MANUAL',
+      analise: null,
+      pergunta: null,
+      informacoesFaltantes: ['Dados insuficientes'],
+      motivoTriagem: 'Não foi possível identificar o problema.',
+    });
+
+    const resultado = await service.decide(
+      'Preciso de ajuda.',
+      [],
+      0,
+      [],
+    );
+
+    expect(resultado.decisao).toBe('TRIAGEM_MANUAL');
+    expect(resultado.motivoTriagem).toBe(
+      'Não foi possível identificar o problema.',
+    );
+  });
 });

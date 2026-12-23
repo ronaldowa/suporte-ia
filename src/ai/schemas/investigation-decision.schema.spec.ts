@@ -107,4 +107,55 @@ describe('InvestigationDecisionSchema', () => {
 
     expect(resultado.success).toBe(false);
   });
+
+  it('não deve concluir com categoria inválida', () => {
+    const resultado = InvestigationDecisionSchema.safeParse({
+      decisao: 'CONCLUIR',
+      analise: {
+        ...analiseValida,
+        categoria: 'CATEGORIA_INVALIDA',
+      },
+      pergunta: null,
+      informacoesFaltantes: [],
+      motivoTriagem: null,
+    });
+
+    expect(resultado.success).toBe(false);
+  });
+
+  it('não deve aceitar pergunta vazia ou contendo apenas espaços', () => {
+    const resultado = InvestigationDecisionSchema.safeParse({
+      decisao: 'PERGUNTAR',
+      analise: null,
+      pergunta: '   ',
+      informacoesFaltantes: ['Número do pedido'],
+      motivoTriagem: null,
+    });
+
+    expect(resultado.success).toBe(false);
+  });
+
+  it('não deve aceitar análise junto com decisão TRIAGEM_MANUAL', () => {
+    const resultado = InvestigationDecisionSchema.safeParse({
+      decisao: 'TRIAGEM_MANUAL',
+      analise: analiseValida,
+      pergunta: null,
+      informacoesFaltantes: [],
+      motivoTriagem: 'Não foi possível esclarecer o problema.',
+    });
+
+    expect(resultado.success).toBe(false);
+  });
+
+  it('não deve aceitar informações faltantes vazias ou contendo apenas espaços', () => {
+    const resultado = InvestigationDecisionSchema.safeParse({
+      decisao: 'PERGUNTAR',
+      analise: null,
+      pergunta: 'Qual é o número do pedido?',
+      informacoesFaltantes: ['   '],
+      motivoTriagem: null,
+    });
+
+    expect(resultado.success).toBe(false);
+  });
 });

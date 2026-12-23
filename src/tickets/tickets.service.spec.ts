@@ -1,4 +1,5 @@
-﻿import {
+﻿
+import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
@@ -377,13 +378,13 @@ describe('TicketsService', () => {
       expect(resultado.ticket.mensagens[2]?.remetente).toBe('CLIENTE');
       expect(resultado.ticket.mensagens[3]?.remetente).toBe('IA');
 
+      // A resposta atual é enviada separadamente, sem duplicação no histórico.
       expect(investigationServiceMock.decide).toHaveBeenCalledWith(
         'PED-12345',
-        expect.arrayContaining([
+        [
           'CLIENTE: Meu pedido está atrasado.',
           'IA: Qual é o número do seu pedido?',
-          'CLIENTE: PED-12345',
-        ]),
+        ],
         1,
         ['Qual é o número do seu pedido?'],
       );
@@ -430,6 +431,115 @@ describe('TicketsService', () => {
           atribuicao: resultado.atribuicao,
         }),
       );
+    });
+
+    it('deve manter o contexto durante três interações e concluir a investigação', async () => {
+      const chamado = criarChamadoAguardandoResposta();
+      ticketsRepositoryMock.findById.mockResolvedValue(chamado);
+
+      investigationServiceMock.decide
+        .mockResolvedValueOnce({
+          ...decisaoPerguntar,
+          pergunta: 'Em qual data realizou a compra?',
+          informacoesFaltantes: ['Data da compra'],
+        })
+        .mockResolvedValueOnce({
+          ...decisaoPerguntar,
+          pergunta: 'Qual produto foi comprado?',
+          informacoesFaltantes: ['Produto comprado'],
+        })
+        .mockResolvedValueOnce(decisaoConcluir);
+
+      await service.respondToInvestigation('ticket-001', {
+        resposta: 'PED-12345',
+      });
+
+      await service.respondToInvestigation('ticket-001', {
+        resposta: '20/12/2026',
+      });
+
+      const resultado = await service.respondToInvestigation(
+        'ticket-001',
+        {
+          resposta: 'Notebook',
+        },
+      );
+
+      expect(investigationServiceMock.decide).toHaveBeenCalledTimes(3);
+
+      // Primeira interação: histórico anterior + primeira resposta separada.
+      expect(investigationServiceMock.decide).toHaveBeenNthCalledWith(
+        1,
+        'PED-12345',
+        [
+          'CLIENTE: Meu pedido está atrasado.',
+          'IA: Qual é o número do seu pedido?',
+        ],
+        1,
+        ['Qual é o número do seu pedido?'],
+      );
+
+      // Segunda interação: a primeira resposta já integra o histórico.
+      expect(investigationServiceMock.decide).toHaveBeenNthCalledWith(
+        2,
+        '20/12/2026',
+        [
+          'CLIENTE: Meu pedido está atrasado.',
+          'IA: Qual é o número do seu pedido?',
+          'CLIENTE: PED-12345',
+          'IA: Em qual data realizou a compra?',
+        ],
+        2,
+        [
+          'Qual é o número do seu pedido?',
+          'Em qual data realizou a compra?',
+        ],
+      );
+
+      // Terceira interação: as duas respostas anteriores estão no histórico.
+      expect(investigationServiceMock.decide).toHaveBeenNthCalledWith(
+        3,
+        'Notebook',
+        [
+          'CLIENTE: Meu pedido está atrasado.',
+          'IA: Qual é o número do seu pedido?',
+          'CLIENTE: PED-12345',
+          'IA: Em qual data realizou a compra?',
+          'CLIENTE: 20/12/2026',
+          'IA: Qual produto foi comprado?',
+        ],
+        3,
+        [
+          'Qual é o número do seu pedido?',
+          'Em qual data realizou a compra?',
+          'Qual produto foi comprado?',
+        ],
+      );
+
+      expect(resultado.investigacao.status).toBe('CONCLUIDA');
+      expect(resultado.investigacao.perguntasRealizadas).toBe(3);
+
+      expect(resultado.ticket.status).toBe(
+        'AGUARDANDO_REVISAO_HUMANA',
+      );
+
+      expect(resultado.ticket.mensagens).toHaveLength(7);
+
+      expect(resultado.ticket.mensagens.map((mensagem) => mensagem.remetente))
+        .toEqual([
+          'CLIENTE',
+          'IA',
+          'CLIENTE',
+          'IA',
+          'CLIENTE',
+          'IA',
+          'CLIENTE',
+        ]);
+
+      expect(resultado.revisaoHumana?.status).toBe('PENDENTE');
+      expect(resultado.atribuicao.realizada).toBe(false);
+
+      expect(ticketsRepositoryMock.update).toHaveBeenCalledTimes(3);
     });
 
     it('deve encaminhar para triagem manual após resposta do cliente', async () => {

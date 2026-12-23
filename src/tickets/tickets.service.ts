@@ -122,6 +122,7 @@ export class TicketsService {
       );
     }
 
+    // Registra a resposta atual na conversa persistida.
     chamado.ticket.mensagens.push({
       id: randomUUID(),
       remetente: 'CLIENTE',
@@ -134,14 +135,18 @@ export class TicketsService {
       'EM_ANALISE',
     );
 
+    // O histórico contém somente as mensagens anteriores.
+    // A resposta atual é enviada separadamente ao motor de investigação.
+    const mensagensAnteriores = chamado.ticket.mensagens.slice(0, -1);
+
     const historico = [
       ...chamado.ticket.historico,
-      ...chamado.ticket.mensagens.map(
+      ...mensagensAnteriores.map(
         (mensagem) => `${mensagem.remetente}: ${mensagem.conteudo}`,
       ),
     ];
 
-    const perguntasAnteriores = chamado.ticket.mensagens
+    const perguntasAnteriores = mensagensAnteriores
       .filter((mensagem) => mensagem.remetente === 'IA')
       .map((mensagem) => mensagem.conteudo);
 

@@ -15,6 +15,7 @@ import {
   expect,
   it,
 } from 'vitest';
+
 import type { TicketAnalysisResult } from '../interfaces/ticket.interface.js';
 import { JsonTicketsRepository } from './json-tickets.repository.js';
 
@@ -157,7 +158,7 @@ describe('JsonTicketsRepository', () => {
     expect(result).toHaveLength(1);
   });
 
-  it('deve atualizar um chamado existente', async () => {
+  it('deve atualizar e preservar histórico, mensagens e revisão humana após nova leitura', async () => {
     const originalTicket = createTicket('ticket-009');
 
     await repository.create(originalTicket);
@@ -166,6 +167,26 @@ describe('JsonTicketsRepository', () => {
       ...originalTicket,
       ticket: {
         ...originalTicket.ticket,
+        historico: [
+          'CLIENTE: Meu pedido ainda não chegou.',
+          'IA: Qual é o número do pedido?',
+          'CLIENTE: O pedido é 12345.',
+        ],
+        mensagens: [
+          ...originalTicket.ticket.mensagens,
+          {
+            id: 'message-ia-009',
+            remetente: 'IA',
+            conteudo: 'Qual é o número do pedido?',
+            dataHora: '2026-12-19T22:01:00.000Z',
+          },
+          {
+            id: 'message-cliente-009',
+            remetente: 'CLIENTE',
+            conteudo: 'O pedido é 12345.',
+            dataHora: '2026-12-19T22:02:00.000Z',
+          },
+        ],
         status: 'APROVADO',
       },
       revisaoHumana: {
@@ -173,7 +194,7 @@ describe('JsonTicketsRepository', () => {
         status: 'APROVADA',
         decisao: 'APROVAR',
         responsavel: 'Atendente de teste',
-        dataDecisao: '2026-12-19T22:00:00.000Z',
+        dataDecisao: '2026-12-19T22:03:00.000Z',
         categoriaFinal: 'ENTREGA',
         setorFinal: 'LOGISTICA',
       },
@@ -181,11 +202,48 @@ describe('JsonTicketsRepository', () => {
 
     await repository.update(updatedTicket);
 
-    const result = await repository.findById('ticket-009');
+    // Simula uma nova instância da aplicação lendo os dados persistidos.
+    const newRepository = new JsonTicketsRepository();
+
+    const result = await newRepository.findById('ticket-009');
 
     expect(result).toEqual(updatedTicket);
+
     expect(result?.ticket.status).toBe('APROVADO');
-    expect(result?.revisaoHumana?.status).toBe('APROVADA');
+
+    expect(result?.ticket.historico).toEqual([
+      'CLIENTE: Meu pedido ainda não chegou.',
+      'IA: Qual é o número do pedido?',
+      'CLIENTE: O pedido é 12345.',
+    ]);
+
+    expect(result?.ticket.mensagens).toHaveLength(3);
+
+    expect(result?.ticket.mensagens[1]).toMatchObject({
+      remetente: 'IA',
+      conteudo: 'Qual é o número do pedido?',
+    });
+
+    expect(result?.ticket.mensagens[2]).toMatchObject({
+      remetente: 'CLIENTE',
+      conteudo: 'O pedido é 12345.',
+    });
+
+    expect(result?.revisaoHumana).toEqual({
+      obrigatoria: true,
+      status: 'APROVADA',
+      decisao: 'APROVAR',
+      responsavel: 'Atendente de teste',
+      dataDecisao: '2026-12-19T22:03:00.000Z',
+      categoriaFinal: 'ENTREGA',
+      setorFinal: 'LOGISTICA',
+    });
+
+    // A aprovação humana não deve realizar atribuição automática.
+    expect(result?.atribuicao).toEqual({
+      realizada: false,
+      responsavel: null,
+    });
   });
 
   it('não deve atualizar um chamado inexistente', async () => {
