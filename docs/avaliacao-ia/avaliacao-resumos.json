@@ -1,0 +1,15 @@
+
+{
+  "versao": "1.0.0",
+  "projeto": "Suporte IA",
+  "tipoAvaliacao": "HUMANA",
+  "pontuacaoMaximaPorResumo": 8,
+  "criterios": [
+    "fidelidade",
+    "problema_principal",
+    "informacoes_importantes",
+    "ausencia_alucinacoes"
+  ],
+  "avaliacoes": [],
+  "observacao": "As avaliações serão preenchidas manualmente após a revisão dos resumos produzidos pela IA. Este arquivo não altera o comportamento da aplicação."
+}
