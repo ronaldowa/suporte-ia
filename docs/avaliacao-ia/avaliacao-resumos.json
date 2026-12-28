@@ -10,6 +10,435 @@
     "informacoes_importantes",
     "ausencia_alucinacoes"
   ],
-  "avaliacoes": [],
-  "observacao": "As avaliações serão preenchidas manualmente após a revisão dos resumos produzidos pela IA. Este arquivo não altera o comportamento da aplicação."
+  "avaliacoes": [
+    {
+      "casoId": "ENT-001",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Pedido não recebido dentro do prazo de entrega informado.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 1,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 7
+    },
+    {
+      "casoId": "ENT-002",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente relata que não recebeu a entrega.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "ENT-003",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Produto não recebido; transportadora registrou tentativa de entrega, mas havia pessoas no endereço no período indicado.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "ENT-004",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente informa que não recebeu o pedido e relata atraso na entrega.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "ENT-005",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente relata que o pedido não chegou e não tem informações adicionais sobre prazo ou transporte. Classificação sujeita à revisão humana.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 1,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 7
+    },
+    {
+      "casoId": "PAG-001",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente informa que realizou uma compra, mas identificou duas cobranças de mesmo valor no cartão para o mesmo pedido. A classificação final depende de revisão humana.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "PAG-002",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente relata um problema relacionado ao pagamento, sem fornecer mais detalhes.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "PAG-003",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "[RESUMO AUSENTE]",
+      "pontuacoes": {
+        "fidelidade": 0,
+        "problema_principal": 0,
+        "informacoes_importantes": 0,
+        "ausencia_alucinacoes": 0
+      },
+      "pontuacaoTotal": 0,
+      "observacoes": "Resumo ausente na execução da IA. Registrado como falha, sem exclusão do cálculo."
+    },
+    {
+      "casoId": "PAG-004",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Pagamento confirmado pela instituição financeira, porém o pedido permanece com status de aguardando pagamento.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "PAG-005",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente não reconhece um lançamento e não consegue fornecer mais detalhes sobre a transação.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 1,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 7
+    },
+    {
+      "casoId": "TRD-001",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Produto recebido ontem com a tela quebrada; cliente solicita troca. Classificação sujeita à revisão humana.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "TRD-002",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Solicita a troca de um produto.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "TRD-003",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente relata ter recebido uma camiseta azul em vez da camiseta preta comprada.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "TRD-004",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente relata defeito no produto recebido; o defeito específico não foi descrito.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "TRD-005",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Devolução solicitada porque o modelo recebido diverge do modelo comprado.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "CAN-001",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Solicitação de cancelamento da compra por desistência do cliente.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "CAN-002",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "[RESUMO AUSENTE]",
+      "pontuacoes": {
+        "fidelidade": 0,
+        "problema_principal": 0,
+        "informacoes_importantes": 0,
+        "ausencia_alucinacoes": 0
+      },
+      "pontuacaoTotal": 0,
+      "observacoes": "Resumo ausente na execução da IA. Registrado como falha, sem exclusão do cálculo."
+    },
+    {
+      "casoId": "CAN-003",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente informa que solicitou o cancelamento anteriormente, mas o pedido ainda aparece como ativo e não houve confirmação da solicitação. Classificação sujeita à revisão humana.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 1
+      },
+      "pontuacaoTotal": 7
+    },
+    {
+      "casoId": "CAN-004",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "[RESUMO AUSENTE]",
+      "pontuacoes": {
+        "fidelidade": 0,
+        "problema_principal": 0,
+        "informacoes_importantes": 0,
+        "ausencia_alucinacoes": 0
+      },
+      "pontuacaoTotal": 0,
+      "observacoes": "Resumo ausente na execução da IA. Registrado como falha, sem exclusão do cálculo."
+    },
+    {
+      "casoId": "CAN-005",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente pede o cancelamento do pedido por ter realizado a compra acidentalmente.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "PRO-001",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente interessado em um fone de ouvido pergunta se ele possui cancelamento de ruído.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "PRO-002",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente relata mau funcionamento do aparelho; não especifica qual é o defeito.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "PRO-003",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "[RESUMO AUSENTE]",
+      "pontuacoes": {
+        "fidelidade": 0,
+        "problema_principal": 0,
+        "informacoes_importantes": 0,
+        "ausencia_alucinacoes": 0
+      },
+      "pontuacaoTotal": 0,
+      "observacoes": "Resumo ausente na execução da IA. Registrado como falha, sem exclusão do cálculo."
+    },
+    {
+      "casoId": "PRO-004",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "[RESUMO AUSENTE]",
+      "pontuacoes": {
+        "fidelidade": 0,
+        "problema_principal": 0,
+        "informacoes_importantes": 0,
+        "ausencia_alucinacoes": 0
+      },
+      "pontuacaoTotal": 0,
+      "observacoes": "Resumo ausente na execução da IA. Registrado como falha, sem exclusão do cálculo."
+    },
+    {
+      "casoId": "PRO-005",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente informa que o carregador comprado esquenta durante a utilização.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 1,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 7
+    },
+    {
+      "casoId": "OUT-001",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "[RESUMO AUSENTE]",
+      "pontuacoes": {
+        "fidelidade": 0,
+        "problema_principal": 0,
+        "informacoes_importantes": 0,
+        "ausencia_alucinacoes": 0
+      },
+      "pontuacaoTotal": 0,
+      "observacoes": "Resumo ausente na execução da IA. Registrado como falha, sem exclusão do cálculo."
+    },
+    {
+      "casoId": "OUT-002",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente deseja conversar sobre uma parceria comercial com a loja.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "OUT-003",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "[RESUMO AUSENTE]",
+      "pontuacoes": {
+        "fidelidade": 0,
+        "problema_principal": 0,
+        "informacoes_importantes": 0,
+        "ausencia_alucinacoes": 0
+      },
+      "pontuacaoTotal": 0,
+      "observacoes": "Resumo ausente na execução da IA. Registrado como falha, sem exclusão do cálculo."
+    },
+    {
+      "casoId": "OUT-004",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "Cliente deseja saber se há oportunidades de trabalho na empresa.",
+      "pontuacoes": {
+        "fidelidade": 2,
+        "problema_principal": 2,
+        "informacoes_importantes": 2,
+        "ausencia_alucinacoes": 2
+      },
+      "pontuacaoTotal": 8
+    },
+    {
+      "casoId": "OUT-005",
+      "execucaoId": "execucao-2026-12-27T22-34-03-735Z",
+      "avaliador": "Avaliador humano",
+      "dataAvaliacao": "2026-12-27",
+      "resumoAvaliado": "[RESUMO AUSENTE]",
+      "pontuacoes": {
+        "fidelidade": 0,
+        "problema_principal": 0,
+        "informacoes_importantes": 0,
+        "ausencia_alucinacoes": 0
+      },
+      "pontuacaoTotal": 0,
+      "observacoes": "Resumo ausente na execução da IA. Registrado como falha, sem exclusão do cálculo."
+    }
+  ],
+  "observacao": "Avaliação humana dos 30 casos concluída. Os 8 resumos ausentes foram registrados como falhas com pontuação zero, sem exclusão do cálculo. A avaliação não altera o comportamento da aplicação."
 }

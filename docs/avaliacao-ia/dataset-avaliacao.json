@@ -793,7 +793,7 @@
         }
       }
     ],
-    "regraFalha": "Resumo ausente ou invalido deve ser registrado como falha, e nao excluido do calculo."
+    "regraFalha": "Resumo ausente ou invalido deve ser registrado como falha de geracao e permanecer no total de casos avaliados para o calculo da taxa de falha. Nao deve receber pontuacao humana ficticia nem integrar o calculo da media de qualidade, que considera somente resumos validos efetivamente avaliados."
   },
   "observacao": "Este arquivo contem referencias esperadas, nao resultados reais da IA. Os resultados observados deverao ser armazenados separadamente durante a avaliacao."
 }

@@ -1,0 +1,24 @@
+
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "./scripts/avaliacao-ia/dist",
+    "incremental": false,
+    "declaration": false,
+    "sourceMap": false,
+    "noEmitOnError": true,
+    "types": ["node"]
+  },
+  "include": [
+    "scripts/avaliacao-ia/**/*.ts",
+    "src/ai/**/*.ts",
+    "src/routing/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "scripts/avaliacao-ia/dist",
+    "**/*.spec.ts"
+  ]
+}

@@ -12,6 +12,9 @@ import type {
   EvaluationInput,
 } from './types.js';
 
+const MOTIVO_FALHA_TECNICA =
+  'Não foi possível concluir a investigação automaticamente.';
+
 export type InvestigationFunction = (
   mensagem: string,
   historico: string[],
@@ -95,6 +98,10 @@ async function evaluateCase(
       ).setor;
     }
 
+    const falhaTecnica =
+      decisao.decisao === 'TRIAGEM_MANUAL' &&
+      decisao.motivoTriagem === MOTIVO_FALHA_TECNICA;
+
     return {
       casoId: caso.id,
       decisaoObtida: decisao.decisao,
@@ -106,6 +113,9 @@ async function evaluateCase(
       motivoTriagemObtido: decisao.motivoTriagem ?? null,
       resumoObtido: decisao.analise?.resumo ?? null,
       tempoProcessamentoMs: performance.now() - inicio,
+      ...(falhaTecnica
+        ? { erro: MOTIVO_FALHA_TECNICA }
+        : {}),
     };
   } catch (error) {
     return {
@@ -148,7 +158,8 @@ export async function evaluateDataset(
     ]),
   );
 
-  // Uma execução com erro não representa uma decisão válida do modelo.
+  // Falhas técnicas não são decisões válidas, mesmo quando retornam
+  // TRIAGEM_MANUAL sem lançar uma exceção.
   const casosComExecucaoValida = dataset.casos.filter((caso) => {
     const observacao = observacoesPorId.get(caso.id);
 
@@ -163,9 +174,12 @@ export async function evaluateDataset(
     return observacao?.decisaoObtida === caso.decisaoEsperada;
   }).length;
 
-  // O denominador considera somente casos de conclusão executados sem erro.
-  const casosClassificacaoValidos = casosComExecucaoValida.filter(
-    (caso) => caso.decisaoEsperada === 'CONCLUIR',
+  // I01: todos os casos de referência CONCLUIR com categoria esperada
+  // permanecem no denominador, inclusive quando há falha técnica.
+  const casosClassificacaoValidos = dataset.casos.filter(
+    (caso) =>
+      caso.decisaoEsperada === 'CONCLUIR' &&
+      caso.categoriaEsperada !== null,
   );
 
   const totalClassificacoesValidas = casosClassificacaoValidos.length;
@@ -175,26 +189,36 @@ export async function evaluateDataset(
       const observacao = observacoesPorId.get(caso.id);
 
       return (
-        observacao?.decisaoObtida === 'CONCLUIR' &&
+        observacao !== undefined &&
+        observacao.erro === undefined &&
+        observacao.decisaoObtida === 'CONCLUIR' &&
         observacao.categoriaObtida === caso.categoriaEsperada
       );
     },
   ).length;
 
-  // O denominador considera somente encaminhamentos executados sem erro.
-  const casosEncaminhamentoValidos = casosComExecucaoValida.filter(
-    (caso) => caso.setorEsperado !== null,
+  // I02: somente casos com setor final esperado entram no denominador.
+  // TRIAGEM_MANUAL não representa um setor final de atendimento.
+  const casosEncaminhamentoValidos = dataset.casos.filter(
+    (caso) =>
+      caso.setorEsperado !== null &&
+      caso.setorEsperado !== 'TRIAGEM_MANUAL',
   );
 
   const totalEncaminhamentosValidos =
     casosEncaminhamentoValidos.length;
+
+  const totalCasosExcluidosEncaminhamento =
+    dataset.casos.length - totalEncaminhamentosValidos;
 
   const encaminhamentosCorretos = casosEncaminhamentoValidos.filter(
     (caso) => {
       const observacao = observacoesPorId.get(caso.id);
 
       return (
-        observacao?.decisaoObtida === 'CONCLUIR' &&
+        observacao !== undefined &&
+        observacao.erro === undefined &&
+        observacao.decisaoObtida === 'CONCLUIR' &&
         observacao.setorObtido === caso.setorEsperado
       );
     },
@@ -212,6 +236,7 @@ export async function evaluateDataset(
     classificacoesCorretas,
     totalEncaminhamentosValidos,
     encaminhamentosCorretos,
+    totalCasosExcluidosEncaminhamento,
     ...metricasTempo,
   };
 }

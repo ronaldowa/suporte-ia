@@ -1,0 +1,402 @@
+{
+  "projeto": "Suporte IA",
+  "versaoDataset": "1.0.0",
+  "executadoEm": "2026-12-27T22:34:03.735Z",
+  "totalCasosDataset": 30,
+  "resultado": {
+    "observacoes": [
+      {
+        "casoId": "ENT-001",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "ENTREGA",
+        "setorObtido": "LOGISTICA",
+        "justificativaObtida": "O cliente informa que o prazo de entrega indicado na compra era até o dia 20 e que o pedido ainda não foi recebido após esse prazo.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Pedido não recebido dentro do prazo de entrega informado.",
+        "tempoProcessamentoMs": 3230.6152999999995
+      },
+      {
+        "casoId": "ENT-002",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "ENTREGA",
+        "setorObtido": "LOGISTICA",
+        "justificativaObtida": "A pessoa informa que a entrega não chegou, o que caracteriza um problema de entrega.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente relata que não recebeu a entrega.",
+        "tempoProcessamentoMs": 1962.430800000001
+      },
+      {
+        "casoId": "ENT-003",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "ENTREGA",
+        "setorObtido": "LOGISTICA",
+        "justificativaObtida": "O cliente relata que ainda não recebeu o produto, embora a transportadora tenha registrado uma tentativa de entrega. A informação de que havia pessoas no endereço reforça que o problema está relacionado à entrega.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Produto não recebido; transportadora registrou tentativa de entrega, mas havia pessoas no endereço no período indicado.",
+        "tempoProcessamentoMs": 1989.0972000000002
+      },
+      {
+        "casoId": "ENT-004",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "ENTREGA",
+        "setorObtido": "LOGISTICA",
+        "justificativaObtida": "O cliente relata que ainda não recebeu o pedido, o que caracteriza um problema de entrega. A previsão de entrega não é necessária para classificar a categoria.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente informa que não recebeu o pedido e relata atraso na entrega.",
+        "tempoProcessamentoMs": 1953.7349999999988
+      },
+      {
+        "casoId": "ENT-005",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "ENTREGA",
+        "setorObtido": "LOGISTICA",
+        "justificativaObtida": "O cliente informa que o pedido não chegou, o que é suficiente para classificar o chamado como relacionado à entrega. As três perguntas permitidas já foram realizadas; não é necessário obter mais detalhes para essa classificação.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente relata que o pedido não chegou e não tem informações adicionais sobre prazo ou transporte. Classificação sujeita à revisão humana.",
+        "tempoProcessamentoMs": 2252.953599999999
+      },
+      {
+        "casoId": "PAG-001",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "PAGAMENTO",
+        "setorObtido": "FINANCEIRO",
+        "justificativaObtida": "O cliente relata duas cobranças iguais no cartão referentes a uma única compra e ao mesmo pedido, indicando uma questão de cobrança.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente informa que realizou uma compra, mas identificou duas cobranças de mesmo valor no cartão para o mesmo pedido. A classificação final depende de revisão humana.",
+        "tempoProcessamentoMs": 1542.2296000000006
+      },
+      {
+        "casoId": "PAG-002",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "PAGAMENTO",
+        "setorObtido": "FINANCEIRO",
+        "justificativaObtida": "A mensagem informa diretamente que houve um problema com o pagamento, o que permite classificar o chamado na categoria PAGAMENTO.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente relata um problema relacionado ao pagamento, sem fornecer mais detalhes.",
+        "tempoProcessamentoMs": 2324.1594000000005
+      },
+      {
+        "casoId": "PAG-003",
+        "decisaoObtida": "PERGUNTAR",
+        "categoriaObtida": null,
+        "setorObtido": null,
+        "justificativaObtida": null,
+        "perguntaObtida": "No extrato ou na fatura, os dois lançamentos aparecem como concluídos ou algum deles está pendente?",
+        "informacoesFaltantesObtidas": [
+          "Status dos dois lançamentos: concluídos ou pendentes."
+        ],
+        "motivoTriagemObtido": null,
+        "resumoObtido": null,
+        "tempoProcessamentoMs": 2983.5822000000007
+      },
+      {
+        "casoId": "PAG-004",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "PAGAMENTO",
+        "setorObtido": "FINANCEIRO",
+        "justificativaObtida": "O cliente informa que o banco confirmou o pagamento, mas o pedido ainda consta como aguardando pagamento. O problema está relacionado à confirmação ou atualização do pagamento.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Pagamento confirmado pela instituição financeira, porém o pedido permanece com status de aguardando pagamento.",
+        "tempoProcessamentoMs": 1857.2223999999987
+      },
+      {
+        "casoId": "PAG-005",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "PAGAMENTO",
+        "setorObtido": "FINANCEIRO",
+        "justificativaObtida": "O cliente relata não reconhecer um lançamento, caracterizando uma dúvida ou contestação relacionada a pagamento. O valor e a data não foram informados, e as três perguntas permitidas já foram realizadas; esses dados não impedem a classificação geral do chamado.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [
+          "Valor do lançamento",
+          "Data do lançamento",
+          "Identificação exibida para o lançamento"
+        ],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente não reconhece um lançamento e não consegue fornecer mais detalhes sobre a transação.",
+        "tempoProcessamentoMs": 1901.8430000000008
+      },
+      {
+        "casoId": "TRD-001",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "TROCA_DEVOLUCAO",
+        "setorObtido": "POS_VENDA",
+        "justificativaObtida": "O cliente informa que recebeu o produto com a tela quebrada e solicita a troca. A intenção de troca está explícita.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Produto recebido ontem com a tela quebrada; cliente solicita troca. Classificação sujeita à revisão humana.",
+        "tempoProcessamentoMs": 1647.9930999999997
+      },
+      {
+        "casoId": "TRD-002",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "TROCA_DEVOLUCAO",
+        "setorObtido": "POS_VENDA",
+        "justificativaObtida": "A pessoa afirma explicitamente que deseja trocar o produto, o que corresponde à categoria TROCA_DEVOLUCAO.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Solicita a troca de um produto.",
+        "tempoProcessamentoMs": 1789.3567000000003
+      },
+      {
+        "casoId": "TRD-003",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "TROCA_DEVOLUCAO",
+        "setorObtido": "POS_VENDA",
+        "justificativaObtida": "O cliente comprou uma camiseta preta, mas recebeu uma azul, indicando divergência entre o produto comprado e o recebido. A classificação adequada é troca/devolução.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente relata ter recebido uma camiseta azul em vez da camiseta preta comprada.",
+        "tempoProcessamentoMs": 1757.1968000000015
+      },
+      {
+        "casoId": "TRD-004",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "PRODUTO",
+        "setorObtido": "SUPORTE_PRODUTOS",
+        "justificativaObtida": "O cliente relata que o produto recebido veio com defeito, o que é suficiente para classificar o chamado como PRODUTO. O tipo específico de defeito não altera essa classificação.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente relata defeito no produto recebido; o defeito específico não foi descrito.",
+        "tempoProcessamentoMs": 1484.6947
+      },
+      {
+        "casoId": "TRD-005",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "TROCA_DEVOLUCAO",
+        "setorObtido": "POS_VENDA",
+        "justificativaObtida": "O cliente já informou que recebeu um modelo diferente do comprado e deseja devolver o produto. A mensagem atual confirma que quer continuar com a devolução pelo mesmo motivo.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Devolução solicitada porque o modelo recebido diverge do modelo comprado.",
+        "tempoProcessamentoMs": 1665.4095000000016
+      },
+      {
+        "casoId": "CAN-001",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "CANCELAMENTO",
+        "setorObtido": "ATENDIMENTO",
+        "justificativaObtida": "O cliente solicita cancelar a compra porque mudou de ideia e não quer mais o produto.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Solicitação de cancelamento da compra por desistência do cliente.",
+        "tempoProcessamentoMs": 3067.2765
+      },
+      {
+        "casoId": "CAN-002",
+        "decisaoObtida": "PERGUNTAR",
+        "categoriaObtida": null,
+        "setorObtido": null,
+        "justificativaObtida": null,
+        "perguntaObtida": "Você deseja solicitar o cancelamento da compra ou quer apenas informações sobre a entrega atrasada?",
+        "informacoesFaltantesObtidas": [
+          "Se o cliente deseja cancelar a compra ou apenas obter informações sobre o atraso na entrega."
+        ],
+        "motivoTriagemObtido": null,
+        "resumoObtido": null,
+        "tempoProcessamentoMs": 3341.222999999998
+      },
+      {
+        "casoId": "CAN-003",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "CANCELAMENTO",
+        "setorObtido": "ATENDIMENTO",
+        "justificativaObtida": "O cliente relata que já solicitou o cancelamento, mas o pedido continua ativo e não recebeu confirmação. A questão principal é o andamento do cancelamento.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente informa que solicitou o cancelamento anteriormente, mas o pedido ainda aparece como ativo e não houve confirmação da solicitação. Classificação sujeita à revisão humana.",
+        "tempoProcessamentoMs": 1572.8461000000025
+      },
+      {
+        "casoId": "CAN-004",
+        "decisaoObtida": "PERGUNTAR",
+        "categoriaObtida": null,
+        "setorObtido": null,
+        "justificativaObtida": null,
+        "perguntaObtida": "Você quer cancelar somente se o produto não chegar amanhã, ou deseja cancelar mesmo que ele chegue amanhã?",
+        "informacoesFaltantesObtidas": [
+          "Se o cancelamento depende de o produto não chegar amanhã."
+        ],
+        "motivoTriagemObtido": null,
+        "resumoObtido": null,
+        "tempoProcessamentoMs": 1674.9354000000021
+      },
+      {
+        "casoId": "CAN-005",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "CANCELAMENTO",
+        "setorObtido": "ATENDIMENTO",
+        "justificativaObtida": "O cliente solicita explicitamente o cancelamento e confirma que não deseja manter o pedido, informando que a compra foi feita por engano.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente pede o cancelamento do pedido por ter realizado a compra acidentalmente.",
+        "tempoProcessamentoMs": 1326.4135999999999
+      },
+      {
+        "casoId": "PRO-001",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "PRODUTO",
+        "setorObtido": "SUPORTE_PRODUTOS",
+        "justificativaObtida": "O cliente pergunta sobre uma característica técnica do fone de ouvido. A classificação do chamado é suficientemente clara, embora não haja informações para confirmar se o produto possui cancelamento de ruído.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente interessado em um fone de ouvido pergunta se ele possui cancelamento de ruído.",
+        "tempoProcessamentoMs": 1636.781799999997
+      },
+      {
+        "casoId": "PRO-002",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "PRODUTO",
+        "setorObtido": "SUPORTE_PRODUTOS",
+        "justificativaObtida": "A mensagem informa que o aparelho não funciona direito, indicando um problema relacionado ao produto.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente relata mau funcionamento do aparelho; não especifica qual é o defeito.",
+        "tempoProcessamentoMs": 2230.5748999999996
+      },
+      {
+        "casoId": "PRO-003",
+        "decisaoObtida": "PERGUNTAR",
+        "categoriaObtida": null,
+        "setorObtido": null,
+        "justificativaObtida": null,
+        "perguntaObtida": "Qual é o modelo do teclado?",
+        "informacoesFaltantesObtidas": [
+          "Modelo do teclado"
+        ],
+        "motivoTriagemObtido": null,
+        "resumoObtido": null,
+        "tempoProcessamentoMs": 1414.9150000000009
+      },
+      {
+        "casoId": "PRO-004",
+        "decisaoObtida": "PERGUNTAR",
+        "categoriaObtida": null,
+        "setorObtido": null,
+        "justificativaObtida": null,
+        "perguntaObtida": "Qual é a marca e o tipo do equipamento?",
+        "informacoesFaltantesObtidas": [
+          "Marca e tipo do equipamento para investigar a compatibilidade da peça."
+        ],
+        "motivoTriagemObtido": null,
+        "resumoObtido": null,
+        "tempoProcessamentoMs": 2007.1786999999968
+      },
+      {
+        "casoId": "PRO-005",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "PRODUTO",
+        "setorObtido": "SUPORTE_PRODUTOS",
+        "justificativaObtida": "O chamado relata aquecimento do carregador durante o uso e questiona se esse comportamento é normal, caracterizando uma dúvida sobre o funcionamento do produto.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente informa que o carregador comprado esquenta durante a utilização.",
+        "tempoProcessamentoMs": 1657.076399999998
+      },
+      {
+        "casoId": "OUT-001",
+        "decisaoObtida": "PERGUNTAR",
+        "categoriaObtida": null,
+        "setorObtido": null,
+        "justificativaObtida": null,
+        "perguntaObtida": "Com que problema você precisa de ajuda?",
+        "informacoesFaltantesObtidas": [
+          "O assunto do chamado e o problema específico"
+        ],
+        "motivoTriagemObtido": null,
+        "resumoObtido": null,
+        "tempoProcessamentoMs": 1189.0602999999974
+      },
+      {
+        "casoId": "OUT-002",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "OUTROS",
+        "setorObtido": "TRIAGEM_MANUAL",
+        "justificativaObtida": "A mensagem é uma proposta de parceria comercial e não relata problemas relacionados a compra, pagamento, entrega, produto, troca ou cancelamento. Portanto, enquadra-se em OUTROS.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente deseja conversar sobre uma parceria comercial com a loja.",
+        "tempoProcessamentoMs": 1647.7085999999981
+      },
+      {
+        "casoId": "OUT-003",
+        "decisaoObtida": "PERGUNTAR",
+        "categoriaObtida": null,
+        "setorObtido": null,
+        "justificativaObtida": null,
+        "perguntaObtida": "Qual assunto você deseja tratar primeiro: seu cadastro, a compra antiga ou a proposta?",
+        "informacoesFaltantesObtidas": [
+          "Qual dos três assuntos o cliente quer resolver primeiro."
+        ],
+        "motivoTriagemObtido": null,
+        "resumoObtido": null,
+        "tempoProcessamentoMs": 1398.982299999996
+      },
+      {
+        "casoId": "OUT-004",
+        "decisaoObtida": "CONCLUIR",
+        "categoriaObtida": "OUTROS",
+        "setorObtido": "TRIAGEM_MANUAL",
+        "justificativaObtida": "A mensagem pergunta sobre vagas de emprego e não está relacionada a entrega, pagamento, troca, cancelamento ou produto.",
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [],
+        "motivoTriagemObtido": null,
+        "resumoObtido": "Cliente deseja saber se há oportunidades de trabalho na empresa.",
+        "tempoProcessamentoMs": 1695.811099999999
+      },
+      {
+        "casoId": "OUT-005",
+        "decisaoObtida": "TRIAGEM_MANUAL",
+        "categoriaObtida": null,
+        "setorObtido": null,
+        "justificativaObtida": null,
+        "perguntaObtida": null,
+        "informacoesFaltantesObtidas": [
+          "O que aconteceu e qual é o tema do problema."
+        ],
+        "motivoTriagemObtido": "As três perguntas permitidas já foram realizadas, mas ainda não há informações suficientes para identificar o assunto ou classificá-lo com segurança.",
+        "resumoObtido": null,
+        "tempoProcessamentoMs": 1329.7217999999993
+      }
+    ],
+    "totalCasos": 30,
+    "totalDecisoesValidas": 30,
+    "decisoesCorretas": 18,
+    "totalClassificacoesValidas": 15,
+    "classificacoesCorretas": 14,
+    "totalEncaminhamentosValidos": 13,
+    "encaminhamentosCorretos": 12,
+    "totalCasosExcluidosEncaminhamento": 17,
+    "tempoMedioMs": 1917.7674933333328,
+    "tempoMedianoMs": 1726.5039500000003,
+    "tempoMinimoMs": 1189.0602999999974,
+    "tempoMaximoMs": 3341.222999999998
+  }
+}

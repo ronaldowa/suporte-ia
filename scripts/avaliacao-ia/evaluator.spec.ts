@@ -144,6 +144,7 @@ describe('evaluateDataset', () => {
     expect(resultado.classificacoesCorretas).toBe(1);
     expect(resultado.totalEncaminhamentosValidos).toBe(1);
     expect(resultado.encaminhamentosCorretos).toBe(1);
+    expect(resultado.totalCasosExcluidosEncaminhamento).toBe(0);
 
     expect(resultado.observacoes[0].setorObtido).toBe('LOGISTICA');
     expect(investigar).toHaveBeenCalledTimes(1);
@@ -173,6 +174,7 @@ describe('evaluateDataset', () => {
     expect(resultado.classificacoesCorretas).toBe(0);
     expect(resultado.totalClassificacoesValidas).toBe(0);
     expect(resultado.totalEncaminhamentosValidos).toBe(0);
+    expect(resultado.totalCasosExcluidosEncaminhamento).toBe(1);
     expect(resultado.observacoes[0].perguntaObtida).toBe(
       'Qual é o número do pedido?',
     );
@@ -199,9 +201,11 @@ describe('evaluateDataset', () => {
 
     expect(resultado.decisoesCorretas).toBe(1);
     expect(resultado.totalDecisoesValidas).toBe(1);
+    expect(resultado.totalCasosExcluidosEncaminhamento).toBe(1);
     expect(resultado.observacoes[0].motivoTriagemObtido).toBe(
       'Informações insuficientes.',
     );
+    expect(resultado.observacoes[0].erro).toBeUndefined();
   });
 
   it('deve identificar uma categoria incorreta', async () => {
@@ -267,7 +271,7 @@ describe('evaluateDataset', () => {
     expect(resultado.observacoes[0].erro).toBe('Falha simulada');
   });
 
-  it('não deve incluir falhas técnicas nos denominadores de classificação e encaminhamento', async () => {
+  it('deve manter falhas técnicas nos denominadores de classificação e encaminhamento', async () => {
     const dataset = criarDataset([
       criarCaso({
         decisaoEsperada: 'CONCLUIR',
@@ -284,14 +288,80 @@ describe('evaluateDataset', () => {
 
     expect(resultado.totalCasos).toBe(1);
     expect(resultado.totalDecisoesValidas).toBe(0);
-    expect(resultado.totalClassificacoesValidas).toBe(0);
-    expect(resultado.totalEncaminhamentosValidos).toBe(0);
+    expect(resultado.totalClassificacoesValidas).toBe(1);
+    expect(resultado.totalEncaminhamentosValidos).toBe(1);
+    expect(resultado.totalCasosExcluidosEncaminhamento).toBe(0);
 
     expect(resultado.decisoesCorretas).toBe(0);
     expect(resultado.classificacoesCorretas).toBe(0);
     expect(resultado.encaminhamentosCorretos).toBe(0);
 
     expect(resultado.observacoes[0].erro).toBe('Falha simulada');
+  });
+
+  it('deve reconhecer contingência técnica retornada como TRIAGEM_MANUAL', async () => {
+    const dataset = criarDataset([
+      criarCaso({
+        decisaoEsperada: 'CONCLUIR',
+        categoriaEsperada: 'ENTREGA',
+        setorEsperado: 'LOGISTICA',
+      }),
+    ]);
+
+    const investigar = vi.fn().mockResolvedValue({
+      decisao: 'TRIAGEM_MANUAL',
+      analise: null,
+      pergunta: null,
+      informacoesFaltantes: [],
+      motivoTriagem:
+        'Não foi possível concluir a investigação automaticamente.',
+    });
+
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.decisoesCorretas).toBe(0);
+
+    expect(resultado.totalClassificacoesValidas).toBe(1);
+    expect(resultado.classificacoesCorretas).toBe(0);
+
+    expect(resultado.totalEncaminhamentosValidos).toBe(1);
+    expect(resultado.encaminhamentosCorretos).toBe(0);
+
+    expect(resultado.observacoes[0].decisaoObtida).toBe(
+      'TRIAGEM_MANUAL',
+    );
+    expect(resultado.observacoes[0].motivoTriagemObtido).toBe(
+      'Não foi possível concluir a investigação automaticamente.',
+    );
+    expect(resultado.observacoes[0].erro).toBe(
+      'Não foi possível concluir a investigação automaticamente.',
+    );
+  });
+
+  it('deve excluir OUTROS com TRIAGEM_MANUAL do denominador de I02', async () => {
+    const dataset = criarDataset([
+      criarCaso({
+        id: 'OUT-002',
+        categoriaContexto: 'OUTROS',
+        decisaoEsperada: 'CONCLUIR',
+        categoriaEsperada: 'OUTROS',
+        setorEsperado: 'TRIAGEM_MANUAL',
+      }),
+    ]);
+
+    const investigar = vi.fn().mockResolvedValue(
+      criarConclusao('OUTROS'),
+    );
+
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalClassificacoesValidas).toBe(1);
+    expect(resultado.classificacoesCorretas).toBe(1);
+
+    expect(resultado.totalEncaminhamentosValidos).toBe(0);
+    expect(resultado.encaminhamentosCorretos).toBe(0);
+    expect(resultado.totalCasosExcluidosEncaminhamento).toBe(1);
   });
 
   it('deve calcular as métricas de tempo para uma quantidade ímpar de casos', async () => {
@@ -383,6 +453,9 @@ describe('evaluateDataset', () => {
 
     expect(resultado.totalCasos).toBe(0);
     expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.totalClassificacoesValidas).toBe(0);
+    expect(resultado.totalEncaminhamentosValidos).toBe(0);
+    expect(resultado.totalCasosExcluidosEncaminhamento).toBe(0);
     expect(resultado.tempoMedioMs).toBe(0);
     expect(resultado.tempoMedianoMs).toBe(0);
     expect(resultado.tempoMinimoMs).toBe(0);

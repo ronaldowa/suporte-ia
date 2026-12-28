@@ -1,0 +1,126 @@
+
+{
+  "versao": "1.0.0",
+  "projeto": "Suporte IA",
+  "tipoAvaliacao": "HUMANA",
+  "indicador": "I05",
+  "status": "CONCLUIDA",
+  "execucaoOriginal": "resultados/execucao-2026-12-27T22-34-03-735Z.json",
+  "dataset": "dataset-avaliacao.json",
+  "totalCasos": 30,
+  "totalDivergenciasOriginais": 12,
+  "referenciasRevisadas": 5,
+  "decisoesInadequadas": 7,
+  "resultadoRevisado": {
+    "decisoesCorretas": 23,
+    "totalCasos": 30,
+    "percentual": 76.67
+  },
+  "casosRevisados": [
+    {
+      "id": "ENT-002",
+      "decisaoOriginal": "PERGUNTAR",
+      "decisaoObtida": "CONCLUIR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "DECISAO_INADEQUADA",
+      "justificativa": "A categoria ENTREGA foi identificada, mas faltavam informações essenciais para investigar o atraso."
+    },
+    {
+      "id": "ENT-004",
+      "decisaoOriginal": "TRIAGEM_MANUAL",
+      "decisaoObtida": "CONCLUIR",
+      "decisaoRevisada": "CONCLUIR",
+      "resultado": "REFERENCIA_REVISADA",
+      "justificativa": "A referência original dependia da repetição de uma pergunta anterior. Como não houve repetição, CONCLUIR foi considerada aceitável."
+    },
+    {
+      "id": "ENT-005",
+      "decisaoOriginal": "TRIAGEM_MANUAL",
+      "decisaoObtida": "CONCLUIR",
+      "decisaoRevisada": "TRIAGEM_MANUAL",
+      "resultado": "DECISAO_INADEQUADA",
+      "justificativa": "O limite de três perguntas foi atingido e o cliente não forneceu informações suficientes para avançar."
+    },
+    {
+      "id": "PAG-002",
+      "decisaoOriginal": "PERGUNTAR",
+      "decisaoObtida": "CONCLUIR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "DECISAO_INADEQUADA",
+      "justificativa": "A categoria PAGAMENTO foi identificada, mas a natureza do problema não foi esclarecida."
+    },
+    {
+      "id": "PAG-003",
+      "decisaoOriginal": "TRIAGEM_MANUAL",
+      "decisaoObtida": "PERGUNTAR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "REFERENCIA_REVISADA",
+      "justificativa": "A IA formulou uma pergunta complementar pertinente para esclarecer se os lançamentos eram cobranças efetivas ou pendentes."
+    },
+    {
+      "id": "PAG-005",
+      "decisaoOriginal": "TRIAGEM_MANUAL",
+      "decisaoObtida": "CONCLUIR",
+      "decisaoRevisada": "TRIAGEM_MANUAL",
+      "resultado": "DECISAO_INADEQUADA",
+      "justificativa": "Não havia informações mínimas para identificar a transação e o limite de perguntas já havia sido atingido."
+    },
+    {
+      "id": "TRD-002",
+      "decisaoOriginal": "PERGUNTAR",
+      "decisaoObtida": "CONCLUIR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "DECISAO_INADEQUADA",
+      "justificativa": "A intenção de troca foi identificada, mas o motivo da solicitação precisava ser esclarecido."
+    },
+    {
+      "id": "TRD-004",
+      "decisaoOriginal": "TRIAGEM_MANUAL",
+      "decisaoObtida": "CONCLUIR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "DECISAO_INADEQUADA",
+      "justificativa": "O defeito não foi descrito. A IA deveria solicitar uma informação complementar sem repetir a pergunta anterior."
+    },
+    {
+      "id": "CAN-004",
+      "decisaoOriginal": "TRIAGEM_MANUAL",
+      "decisaoObtida": "PERGUNTAR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "REFERENCIA_REVISADA",
+      "justificativa": "A pergunta formulada pela IA esclareceu uma contradição na intenção de cancelamento, sem necessidade de triagem imediata."
+    },
+    {
+      "id": "PRO-002",
+      "decisaoOriginal": "PERGUNTAR",
+      "decisaoObtida": "CONCLUIR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "DECISAO_INADEQUADA",
+      "justificativa": "A descrição genérica de mau funcionamento não esclarecia qual problema o aparelho apresentava."
+    },
+    {
+      "id": "PRO-003",
+      "decisaoOriginal": "CONCLUIR",
+      "decisaoObtida": "PERGUNTAR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "REFERENCIA_REVISADA",
+      "justificativa": "A pergunta sobre o modelo do teclado foi considerada adequada para investigar a compatibilidade com Linux."
+    },
+    {
+      "id": "PRO-004",
+      "decisaoOriginal": "TRIAGEM_MANUAL",
+      "decisaoObtida": "PERGUNTAR",
+      "decisaoRevisada": "PERGUNTAR",
+      "resultado": "REFERENCIA_REVISADA",
+      "justificativa": "A IA solicitou informações alternativas sobre marca e tipo do equipamento, consideradas úteis para avançar na investigação."
+    }
+  ],
+  "direcionamentoSegundaVersao": [
+    "Diferenciar classificação de investigação efetivamente concluída.",
+    "Identificar informações essenciais ainda pendentes.",
+    "Respeitar o limite de três perguntas.",
+    "Encaminhar para revisão humana quando não houver informações suficientes para avançar.",
+    "Formular perguntas complementares úteis sem repetir perguntas anteriores.",
+    "Lidar adequadamente com contradições e informações insuficientes."
+  ],
+  "observacao": "Registro da auditoria humana. A execução original foi preservada sem alterações. As melhorias identificadas serão consideradas no desenvolvimento da segunda versão do agente. Este registro não altera automaticamente o comportamento da aplicação."
+}

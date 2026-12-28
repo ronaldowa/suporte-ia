@@ -1,3 +1,4 @@
+
 import type { TicketCategory } from '../../src/ai/interfaces/ai-analysis.interface.js';
 import type { InvestigationDecision } from '../../src/ai/interfaces/investigation-decision.interface.js';
 import type {
@@ -93,6 +94,7 @@ export interface EvaluationResult {
 
   totalEncaminhamentosValidos: number;
   encaminhamentosCorretos: number;
+  totalCasosExcluidosEncaminhamento: number;
 
   tempoMedioMs: number;
   tempoMedianoMs: number;
