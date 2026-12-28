@@ -1,11 +1,12 @@
+
 # Checklist Oficial de Conclusão do MVP — Suporte IA
 
 **Projeto:** Suporte IA
 **Repositório:** `ronaldowa/suporte-ia`
 **Branch de referência:** `main`
-**Commit de referência:** `b139985`
-**Data da auditoria:** 23/12/2026
-**Status:** Desenvolvimento funcional concluído; avaliação de qualidade pendente.
+**Commit de referência:** `dcb3c6d`
+**Data da atualização:** 28/12/2026
+**Status:** Desenvolvimento funcional, avaliação de qualidade e homologação funcional V1 concluídos. Aprovação para produção não concedida.
 
 ---
 
@@ -13,9 +14,9 @@
 
 Este documento estabelece os critérios verificáveis para acompanhar a conclusão do MVP Suporte IA.
 
-A avaliação considera o escopo funcional aprovado em `docs/escopo-mvp.md`, a arquitetura descrita em `docs/arquitetura.md`, os contratos documentados em `docs/contratos.md` e as evidências de implementação e testes disponíveis na data da auditoria.
+A avaliação considera o escopo funcional aprovado em `docs/escopo-mvp.md`, a arquitetura descrita em `docs/arquitetura.md`, os contratos documentados em `docs/contratos.md`, as evidências de implementação e testes, os resultados da avaliação de qualidade da IA e a homologação funcional da versão 1.
 
-O percentual funcional não representa homologação comercial, certificação de produção ou garantia de precisão da inteligência artificial.
+O percentual funcional representa a conclusão das funcionalidades previstas no escopo atual. Não representa homologação comercial, certificação de segurança, prontidão para produção ou garantia de precisão da inteligência artificial.
 
 ## 2. Checklist funcional
 
@@ -31,11 +32,11 @@ O percentual funcional não representa homologação comercial, certificação d
 
 **Resultado funcional: 7/7 entregas concluídas — 100%.**
 
-Esse resultado considera as funcionalidades previstas no escopo atual. Não representa conclusão de funcionalidades futuras ou prontidão para produção.
+Esse resultado considera exclusivamente as funcionalidades previstas no escopo atual. Não representa conclusão de funcionalidades futuras ou prontidão para produção.
 
 ## 3. Qualidade técnica
 
-### 3.1 Testes automatizados
+### 3.1. Testes automatizados da aplicação
 
 | Verificação | Resultado | Status |
 |---|---:|---|
@@ -48,7 +49,7 @@ A execução E2E foi realizada separadamente utilizando `vitest.e2e.config.ts`.
 
 Os registros de erro da InvestigationService observados durante os testes correspondem a cenários de falha simulada da IA. Os testes foram aprovados e confirmaram o encaminhamento para triagem manual.
 
-### 3.2 Validações de código
+### 3.2. Validações de código
 
 | Verificação | Evidência | Status |
 |---|---|---|
@@ -58,9 +59,9 @@ Os registros de erro da InvestigationService observados durante os testes corres
 | Configuração de testes unitários | `vitest.config.ts` | [x] |
 | Configuração de testes E2E | `vitest.e2e.config.ts` | [x] |
 
-### 3.3 Cobertura de testes
+### 3.3. Cobertura de testes
 
-Resultado da última execução de `npx vitest run --coverage`:
+Resultado da última execução registrada de `npx vitest run --coverage`:
 
 | Métrica | Resultado |
 |---|---:|
@@ -81,39 +82,159 @@ A auditoria identificou:
 
 A diferença de contabilização dos decorators não foi tratada como ausência de testes. Não foram criados testes artificiais para elevar a cobertura.
 
-## 4. Indicadores de qualidade ainda não mensurados
+## 4. Avaliação da qualidade da IA
 
-O escopo do MVP prevê a avaliação dos seguintes indicadores:
+A avaliação foi realizada utilizando uma base de 30 chamados fictícios, com cinco casos para cada categoria:
 
-| ID | Indicador | Situação |
+- ENTREGA
+- PAGAMENTO
+- TROCA_DEVOLUCAO
+- CANCELAMENTO
+- PRODUTO
+- OUTROS
+
+A execução utilizou o modelo configurado para a avaliação e registrou os resultados em um arquivo de execução imutável.
+
+### 4.1. Indicadores quantitativos
+
+| ID | Indicador | Resultado | Meta ou referência | Situação |
+|---|---|---:|---|---|
+| I01 | Precisão da classificação | 14/15 — 93,33% | Meta ≥ 90% | [x] |
+| I02 | Precisão do encaminhamento | 12/13 — 92,31% | Meta ≥ 90% | [x] |
+| I03 | Qualidade dos resumos presentes | 171/176 — 97,16% | Avaliação humana, máximo 8 pontos | [x] |
+| I04 | Tempo de triagem | Média de 1.917,77 ms | Medição registrada | [x] |
+
+Os denominadores de I01 e I02 consideram apenas os casos válidos para cada indicador. Os casos não elegíveis para avaliação de encaminhamento foram excluídos conforme os critérios do protocolo.
+
+### 4.2. Qualidade dos resumos — I03
+
+A avaliação humana dos resumos apresentou:
+
+| Métrica | Resultado |
+|---|---:|
+| Casos avaliados | 30 |
+| Resumos presentes | 22 |
+| Resumos ausentes | 8 |
+| Pontuação obtida nos resumos presentes | 171/176 |
+| Percentual de pontuação | 97,16% |
+| Média por resumo presente | 7,77/8 |
+| Taxa de falha na geração | 26,67% |
+
+Os oito resumos ausentes foram mantidos como falhas de geração.
+
+Eles não receberam pontuação fictícia e não foram incluídos no cálculo da média de qualidade dos resumos presentes.
+
+Portanto, a pontuação de 97,16% não representa a taxa de sucesso de geração de resumos em todos os 30 chamados.
+
+### 4.3. Tempo de triagem — I04
+
+Resultados registrados na execução:
+
+| Métrica | Resultado |
+|---|---:|
+| Tempo médio | 1.917,77 ms |
+| Tempo mediano | 1.726,50 ms |
+| Tempo mínimo | 1.189,06 ms |
+| Tempo máximo | 3.341,22 ms |
+
+Esses valores representam os tempos medidos na execução de avaliação. Não constituem garantia de desempenho em produção.
+
+### 4.4. Auditoria humana das decisões — I05
+
+Após a execução automatizada, foi realizada uma auditoria humana de 12 divergências entre resultados da IA e referências originais.
+
+A auditoria identificou:
+
+- 7 decisões da IA consideradas inadequadas.
+- 5 referências originais consideradas inadequadas.
+- 23 decisões adequadas em 30 casos após a revisão das referências.
+
+**Resultado revisado: 23/30 — 76,67%.**
+
+Esse resultado corresponde à avaliação após auditoria humana das divergências. Não representa uma nova execução da IA.
+
+O indicador I05 complementa a avaliação de qualidade e deve ser interpretado separadamente dos indicadores de classificação e encaminhamento.
+
+### 4.5. Falhas técnicas da execução
+
+| Verificação | Resultado |
+|---|---:|
+| Casos avaliados | 30 |
+| Decisões válidas | 30 |
+| Falhas técnicas registradas | 0 |
+
+A ausência de falhas técnicas na execução não significa ausência de erros de classificação, encaminhamento ou geração de resumos.
+
+### 4.6. Testes automatizados do avaliador
+
+A suíte específica de avaliação de qualidade foi executada com:
+
+| Verificação | Resultado |
+|---|---:|
+| Arquivos de teste | 3 |
+| Testes aprovados | 32 |
+| Falhas | 0 |
+
+Os testes verificam o comportamento do avaliador, dos validadores e da avaliação humana dos resumos.
+
+## 5. Homologação funcional V1
+
+A homologação funcional foi concluída em 28/12/2026, utilizando o console PowerShell para simular interações de clientes e decisões de atendentes.
+
+Foram executados cinco cenários:
+
+| Cenário | Comportamento avaliado | Resultado |
 |---|---|---|
-| I01 | Precisão da classificação da IA | [ ] Pendente |
-| I02 | Precisão da sugestão de encaminhamento | [ ] Pendente |
-| I03 | Qualidade dos resumos gerados | [ ] Pendente |
-| I04 | Tempo de triagem | [ ] Pendente |
+| Carlos | Problema de entrega, classificação e aprovação humana | Aprovado |
+| Mariana | Cobrança duplicada e encaminhamento financeiro | Aprovado |
+| Pedro | Investigação conversacional e classificação após esclarecimento | Aprovado |
+| Fernanda | Investigação conversacional e classificação de troca/devolução | Aprovado |
+| Roberto | Limite de perguntas e encaminhamento para triagem manual | Aprovado |
 
-A mensuração deverá utilizar uma base de chamados de avaliação, critérios de referência e resultados registrados.
+Os cenários validaram:
 
-Os testes automatizados verificam comportamentos técnicos, mas não substituem a avaliação da qualidade das respostas da IA em situações representativas.
+- Criação de chamados.
+- Investigação inicial pela IA.
+- Solicitação e registro de respostas do cliente.
+- Continuidade da investigação.
+- Classificação e sugestão de encaminhamento.
+- Aprovação humana.
+- Triagem manual quando não há informações suficientes.
+- Persistência e consulta posterior dos resultados.
 
-Não foram estabelecidas metas numéricas arbitrárias nesta auditoria.
+**Resultado: 5/5 cenários homologados.**
 
-## 5. Recursos fora do escopo atual
+A homologação funcional não comprova cobertura de todas as situações possíveis de atendimento nem representa aprovação para produção.
 
-Os itens abaixo não são considerados pendências obrigatórias para a conclusão funcional deste MVP:
+O relatório completo está registrado em `docs/homologacao-funcional-v1.md`.
+
+## 6. Recursos fora do escopo atual e oportunidades futuras
+
+Os itens abaixo não são considerados pendências obrigatórias para a conclusão das sete funcionalidades originais do MVP:
 
 - PostgreSQL e migrations de produção.
 - Frontend administrativo.
 - Autenticação e autorização.
 - WebSocket e atualizações em tempo real.
-- Integrações com WhatsApp, pedidos e transportadoras.
+- Integrações com WhatsApp e transportadoras.
 - Base externa de conhecimento.
 - Deploy e operação em produção.
-- Atribuição automática de chamados.
 
-Esses recursos poderão ser avaliados em ciclos futuros, conforme priorização do produto.
+Também foram identificadas oportunidades de evolução para uma futura versão 2:
 
-## 6. Critérios para encerramento do MVP
+| Prioridade | Evolução proposta |
+|---|---|
+| Alta | Implementar atribuição operacional de chamados a atendentes |
+| Alta | Integrar a aplicação aos sistemas de pedidos do ecommerce |
+| Média | Permitir complementação de informações pela equipe humana |
+| Média | Implementar registro da resolução do atendimento |
+| Média | Implementar acompanhamento do ciclo de vida do chamado |
+
+A aprovação da revisão humana na V1 representa uma decisão sobre classificação e encaminhamento. Não significa que o chamado tenha sido atribuído operacionalmente ou que o problema do cliente tenha sido resolvido.
+
+Essas evoluções deverão ser avaliadas e priorizadas em um novo ciclo de desenvolvimento, sem alterar retroativamente o escopo homologado da V1.
+
+## 7. Critérios para encerramento do MVP
 
 | Critério | Situação |
 |---|---|
@@ -123,17 +244,21 @@ Esses recursos poderão ser avaliados em ciclos futuros, conforme priorização 
 | TypeScript aprovado | [x] |
 | Build aprovado | [x] |
 | Lint aprovado | [x] |
-| Indicadores de qualidade mensurados | [ ] |
-| Homologação operacional | [ ] |
+| Avaliação dos indicadores de qualidade concluída | [x] |
+| Auditoria humana das divergências concluída | [x] |
+| Avaliação humana dos resumos concluída | [x] |
+| Homologação funcional V1 concluída | [x] |
 | Aprovação para produção | [ ] |
 
-A conclusão funcional está registrada como 100%.
+A conclusão funcional das sete entregas originais está registrada como 100%.
 
-A avaliação dos indicadores, a homologação operacional e a aprovação para produção permanecem pendentes e não estão implicitamente aprovadas por este documento.
+A avaliação de qualidade e a homologação funcional da V1 também foram concluídas.
 
-## 7. Referência técnica e histórico
+A aprovação para produção permanece pendente e não está implicitamente concedida por este documento.
 
-**Commit de referência:** `b139985 test: finalize HTTP contract validation etapa 3`.
+## 8. Referência técnica e histórico
+
+**Commit de referência:** `dcb3c6d feat: complete AI quality evaluation milestone`.
 
 **Documentação relacionada:**
 
@@ -142,9 +267,27 @@ A avaliação dos indicadores, a homologação operacional e a aprovação para 
 - `docs/contratos.md`
 - `docs/ciclo-conversacional-v2.md`
 - `docs/etapa-3-contrato-http.md`
+- `docs/avaliacao-ia/protocolo-avaliacao.md`
+- `docs/avaliacao-ia/dataset-avaliacao.json`
+- `docs/avaliacao-ia/relatorio-consolidado.md`
+- `docs/avaliacao-ia/avaliacao-resumos.json`
+- `docs/homologacao-funcional-v1.md`
 
-**Observação sobre o estado do repositório:** na data da auditoria, havia um backup local não rastreado pelo Git: `test/app.e2e-spec.ts.pre-ai-model.bak`. Esse arquivo foi preservado e não faz parte deste registro.
+**Resultado da execução de avaliação:**
+`docs/avaliacao-ia/resultados/execucao-2026-12-27T22-34-03-735Z.json`.
+
+**Observação sobre o estado do repositório:** o histórico de trabalho registra a preservação de um backup local não rastreado pelo Git: `test/app.e2e-spec.ts.pre-ai-model.bak`. Esse arquivo não faz parte dos registros versionados.
 
 ---
 
-**Conclusão da auditoria:** as sete funcionalidades previstas no escopo funcional do MVP estão implementadas e as verificações técnicas apresentadas foram aprovadas. O projeto ainda precisa mensurar os indicadores de qualidade da IA e passar pelas etapas futuras de homologação operacional antes de qualquer declaração de prontidão para produção.
+## 9. Conclusão
+
+As sete funcionalidades previstas no escopo funcional do MVP Suporte IA estão implementadas.
+
+As verificações técnicas registradas foram aprovadas, a avaliação de qualidade da IA foi concluída e a homologação funcional da versão 1 foi encerrada com cinco cenários simulados aprovados.
+
+Os resultados quantitativos, as limitações observadas e as oportunidades de evolução estão documentados.
+
+**Status final:** desenvolvimento funcional, avaliação de qualidade e homologação funcional V1 concluídos.
+
+A aprovação para produção não foi concedida. As evoluções operacionais identificadas ficam registradas para planejamento de uma futura versão 2.
