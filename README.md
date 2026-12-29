@@ -1,126 +1,258 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+<div align="center">
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+# Suporte IA
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+**Backend inteligente de triagem, investigação conversacional e atendimento operacional para e-commerce.**
 
-## Description
+Construído com NestJS 12, TypeScript, OpenAI (structured output), Zod e canal Telegram — com **revisão humana obrigatória** em todas as decisões.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+![Node.js](https://img.shields.io/badge/Node.js-24%2B-339933?logo=node.js&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![Vitest](https://img.shields.io/badge/Tests-Vitest-6E9F18?logo=vitest&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Homologa%C3%A7%C3%A3o%20Local-F59E0B)
 
-## Project setup
+[Arquitetura](#-arquitetura) • [Funcionalidades](#-funcionalidades) • [Quick Start](#-quick-start) • [API](#-api-http) • [Qualidade da IA](#-avaliação-de-qualidade-da-ia) • [Roadmap](#-roadmap-e-limitações) • [Documentação](#-documentação)
 
-```bash
-$ npm install
+</div>
+
+---
+
+> **Aviso de escopo:** Este repositório está validado em **ambiente local controlado com dados fictícios**. **Não está autorizado para produção**, homologação externa com clientes reais ou consulta a pedidos/dados pessoais antes da implementação de autenticação, banco de dados relacional e lock multi-instância.
+
+---
+
+## Por que este projeto existe?
+
+Equipes de suporte de e-commerce perdem tempo lendo mensagens incompletas, tentando entender o problema e roteando chamados manualmente.
+
+O **Suporte IA** resolve a etapa de triagem com **guardrails de engenharia**:
+- A **IA** conduz uma investigação curta e estruturada (máximo de **3 perguntas**, sem repetição).
+- O **Node.js** valida cada saída com **Zod**, aplica regras determinísticas de setor e controla transições via **máquina de estados**.
+- O **atendente humano** sempre aprova, corrige ou classifica manualmente antes de qualquer atribuição ou resposta.
+
+---
+
+## Funcionalidades
+
+- **Triagem e investigação conversacional (`AiModule`):** classificação nas categorias `ENTREGA`, `PAGAMENTO`, `TROCA_DEVOLUCAO`, `CANCELAMENTO`, `PRODUTO` e `OUTROS`, com fallback automático para `TRIAGEM_MANUAL` em caso de falha, ambiguidade ou resposta inválida.
+- **Roteamento determinístico (`RoutingModule`):** mapeia categorias validadas para `LOGISTICA`, `FINANCEIRO`, `POS_VENDA`, `ATENDIMENTO`, `SUPORTE_PRODUTOS` ou `TRIAGEM_MANUAL`.
+- **Revisão humana obrigatória (`TicketsModule`):** decisões `APROVAR`, `CORRIGIR` e `CLASSIFICAR_MANUALMENTE` com bloqueio de decisões duplicadas.
+- **Máquina de estados explícita (`TicketStateMachineService`):** centraliza e valida todas as transições de ciclo de vida do chamado.
+- **Atribuição e respostas humanas:** atribuição inicial de responsável (`PATCH /tickets/:id/assign`) e registro de mensagens com remetente `ATENDENTE` (`POST /tickets/:id/agent-responses`).
+- **Canal Telegram (`TelegramModule`):**
+  - Long Polling condicional com `fetch` nativo do Node.js 24, `AbortController` e timeout.
+  - Comando `/start`, isolamento de conversas privadas e fila serializada por `telegramUserId`.
+  - Recuperação segura de `offset` (não avança em caso de falha) e idempotência em memória (`pendingReplies` e `sentAgentMessageIds`).
+  - Envio de resposta humana **somente após persistência no JSON** (`POST /tickets/:id/agent-responses/telegram`), retornando `telegramEntregue` sem reverter o histórico em caso de falha de rede.
+  - Sanitização de logs e mascaramento de tokens em erros HTTP e de rede.
+- **Persistência atômica em UTF-8:** `JsonTicketsRepository` com fila de escrita serializada (`writeQueue`) e troca atômica (`.tmp` + `rename`) em `data/tickets.json`, preservando acentos e emojis.
+
+---
+
+## Arquitetura
+
+Monólito modular em **NestJS 12 (ESM)** com baixo acoplamento e sem dependência circular entre domínio e canal:
+
+```mermaid
+flowchart LR
+  TG[Telegram Bot API] --> POLL[TelegramPollingService]
+  POLL --> CLIENT[TelegramApiClient]
+  CLIENT --> TGS[TelegramService]
+  TGS --> SESS[TelegramSessionService]
+  TGS --> TS[TicketsService]
+
+  HTTP[Cliente / Painel HTTP] --> TC[TicketsController]
+  HTTP --> TGC[TelegramAgentResponsesController]
+  TC --> TS
+  TGC --> TS
+  TGC --> TGS
+
+  TS --> INV[InvestigationService]
+  INV --> OAI[OpenAI via LangChain]
+  TS --> RT[RoutingService]
+  TS --> HR[HumanReviewService]
+  TS --> SM[TicketStateMachineService]
+  TS --> REPO[(JsonTicketsRepository<br/>data/tickets.json)]
 ```
 
-## Compile and run the project
+### Estrutura do repositório
 
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+```text
+src/
+├── ai/                # AiService, InvestigationService, provider OpenAI e schemas Zod
+├── routing/           # RoutingService e regras determinísticas de setor
+├── telegram/          # Cliente Bot API, Long Polling, sessões, deduplicação e controller de envio
+├── tickets/
+│   ├── dto/           # Validação com class-validator
+│   ├── interfaces/    # Contratos de domínio
+│   ├── repositories/  # Abstração TicketsRepository e JsonTicketsRepository
+│   ├── review/        # HumanReviewService
+│   └── workflow/      # TicketStateMachineService
+├── app.module.ts
+└── main.ts
+scripts/avaliacao-ia/  # Framework de avaliação de qualidade da IA (dataset de 30 casos)
+docs/                  # Arquitetura, contratos, homologação V1/V2 e relatórios de avaliação
+test/                  # Testes E2E (Vitest + Supertest)
 ```
 
-## Run tests
+---
+
+## Quick Start
+
+### Pré-requisitos
+
+- **Node.js** `>= 24`
+- **npm**
+- Chave de API da OpenAI (para execução com IA real; testes unitários usam mocks e não consomem créditos)
+
+### Instalação
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+git clone https://github.com/ronaldowa/suporte-ia.git
+cd suporte-ia
+npm install
 ```
 
-## Deployment
+### Variáveis de ambiente
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Crie um arquivo `.env` na raiz do projeto (nunca commite credenciais):
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+```env
+# Servidor HTTP (opcional; padrão definido em src/main.ts)
+PORT=3000
+
+# OpenAI (obrigatórias para rodar o backend real)
+OPENAI_API_KEY=sua_chave_aqui
+OPENAI_MODEL=gpt-4o-mini
+
+# Telegram (opcionais; o Long Polling só inicia se ambos estiverem configurados)
+TELEGRAM_BOT_TOKEN=seu_token_do_botfather
+TELEGRAM_POLLING_ENABLED=false
+# TELEGRAM_API_BASE_URL=https://api.telegram.org
+
+# NestJS Observe (opcional)
+# OBSERVE_APP_KEY=
+# OBSERVE_APP_SECRET=
+```
+
+> **Atenção operacional:** execute **apenas uma instância** do backend com `TELEGRAM_POLLING_ENABLED=true` para o mesmo token. Dois consumidores simultâneos de Long Polling podem processar o mesmo update e duplicar chamados.
+
+### Execução
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+# desenvolvimento (watch)
+npm run start:dev
+
+# build e execução
+npm run build
+npm run start:prod
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Observability
+## API HTTP
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/tickets` | Cria um chamado e inicia a investigação pela IA |
+| `GET` | `/tickets` | Lista todos os chamados persistidos |
+| `GET` | `/tickets/:id` | Consulta um chamado por ID (`404` se não existir) |
+| `POST` | `/tickets/:id/responses` | Registra resposta do cliente e continua investigação |
+| `PATCH` | `/tickets/:id/review` | Registra revisão humana (`APROVAR`, `CORRIGIR`, `CLASSIFICAR_MANUALMENTE`) |
+| `PATCH` | `/tickets/:id/assign` | Atribui chamado revisado a um responsável (`ATRIBUIDO`) |
+| `POST` | `/tickets/:id/agent-responses` | Registra resposta com remetente `ATENDENTE` (exige atribuição válida) |
+| `POST` | `/tickets/:id/agent-responses/telegram` | Persiste a resposta do atendente e envia ao Telegram (`telegramEntregue`) |
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+<details>
+<summary><b>Exemplo rápido (fluxo operacional)</b></summary>
 
 ```bash
-$ npx @nestjs/observe link
+# 1. Criar chamado
+curl -X POST http://localhost:3000/tickets \
+  -H "Content-Type: application/json" \
+  -d '{"cliente":"João","mensagem":"Meu pedido atrasou há 5 dias."}'
+
+# 2. Aprovar revisão humana
+curl -X PATCH http://localhost:3000/tickets/<ID>/review \
+  -H "Content-Type: application/json" \
+  -d '{"decisao":"APROVAR","responsavel":"Maria"}'
+
+# 3. Atribuir chamado
+curl -X PATCH http://localhost:3000/tickets/<ID>/assign \
+  -H "Content-Type: application/json" \
+  -d '{"responsavel":"Atendente João"}'
+
+# 4. Responder e enviar pelo Telegram
+curl -X POST http://localhost:3000/tickets/<ID>/agent-responses/telegram \
+  -H "Content-Type: application/json" \
+  -d '{"mensagem":"Estamos verificando sua entrega. 📦"}'
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+> **Windows PowerShell 5.1:** ao enviar acentos ou emojis via `Invoke-RestMethod`, codifique explicitamente o JSON em bytes UTF-8 (`[System.Text.Encoding]::UTF8.GetBytes($json)`) com `-ContentType "application/json; charset=utf-8"` para evitar corrupção pelo cliente.
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+</details>
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+---
 
-## Resources
+## Testes e Qualidade
 
-Check out a few resources that may come in handy when working with NestJS:
+Os testes rodam com **Vitest** e mocks (sem rede externa e sem chamadas à OpenAI):
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```bash
+npm test              # testes unitários
+npm run test:cov      # cobertura V8
+npm run test:e2e      # testes end-to-end
+npm run lint          # Oxlint (--type-aware)
+npm run build         # build de produção NestJS
+```
 
-## Support
+---
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Avaliação de Qualidade da IA
 
-## Stay in touch
+O projeto inclui um framework próprio de avaliação em `scripts/avaliacao-ia/` com dataset de 30 chamados fictícios (5 por categoria). Resultados consolidados em [`docs/checklist-conclusao-mvp.md`](docs/checklist-conclusao-mvp.md):
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+| Indicador | Resultado | Observação |
+|---|---:|---|
+| **I01** — Precisão da classificação | **93,33%** (14/15) | Meta ≥ 90% nos casos válidos |
+| **I02** — Precisão do encaminhamento | **92,31%** (12/13) | Meta ≥ 90% nos casos válidos |
+| **I03** — Qualidade dos resumos presentes | **97,16%** (171/176) | 22/30 resumos gerados (8 ausentes registrados como falha de geração) |
+| **I04** — Tempo médio de triagem | **1.917,77 ms** | Mediana: 1.726,50 ms (mín. 1.189 ms / máx. 3.341 ms) |
+| **I05** — Auditoria humana das decisões | **76,67%** (23/30) | Após revisão manual de 12 divergências |
 
-## License
+---
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+## Roadmap e Limitações
+
+**Limitações atuais (conhecidas):**
+- Sessões Telegram, índice reverso `ticketId -> sessão`, `update_id` processados, `pendingReplies` e `sentAgentMessageIds` vivem **em memória** (perdidos ao reiniciar o servidor e sem TTL).
+- Ausência de lock automático multi-instância para o Long Polling.
+- Persistência em arquivo local JSON (`data/tickets.json`), sem banco relacional.
+- Sem autenticação/autorização real de clientes ou atendentes.
+
+**Próximos passos antes de produção:**
+- [ ] Persistência relacional (PostgreSQL) e migrations.
+- [ ] Persistência de sessões Telegram e deduplicação entre reinicializações.
+- [ ] Lock/coordenação automática para garantir instância única de polling.
+- [ ] Endpoint de conclusão operacional (`CONCLUIDO`) e fluxo de reabertura.
+- [ ] Autenticação e autorização (última etapa antes de integrar pedidos reais).
+- [ ] Testes unitários dedicados para `TelegramAgentResponsesController`.
+
+---
+
+## Documentação
+
+- [Arquitetura atual](docs/arquitetura.md)
+- [Contratos entre módulos e HTTP](docs/contratos.md)
+- [Homologação funcional V1](docs/homologacao-funcional-v1.md)
+- [Homologação Telegram V2 e atendimento operacional](docs/homologacao-telegram-v2.md)
+- [Checklist de conclusão do MVP](docs/checklist-conclusao-mvp.md)
+- [Escopo do MVP](docs/escopo-mvp.md)
+- [Ciclo conversacional V2](docs/ciclo-conversacional-v2.md)
+
+---
+
+## Licença
+
+Projeto privado / não licenciado (`UNLICENSED` em `package.json`).
