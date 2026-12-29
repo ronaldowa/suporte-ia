@@ -6,6 +6,7 @@ import { AppService } from './app.service.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { RoutingModule } from './routing/routing.module.js';
+import { TelegramModule } from './telegram/telegram.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -22,6 +23,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     TicketsModule,
     AiModule,
     RoutingModule,
+    TelegramModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -22,6 +22,7 @@ import { RoutingModule } from '../routing/routing.module.js';
     },
   ],
   exports: [
+    TicketsService,
     HumanReviewService,
     TicketStateMachineService,
     TicketsRepository,
