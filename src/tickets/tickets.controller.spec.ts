@@ -14,6 +14,8 @@ describe('TicketsController', () => {
     findById: vi.fn(),
     respondToInvestigation: vi.fn(),
     review: vi.fn(),
+    assign: vi.fn(),
+    addAgentResponse: vi.fn(),
   };
 
   beforeEach(async () => {
@@ -201,5 +203,46 @@ describe('TicketsController', () => {
         responsavel: 'Maria',
       }),
     ).rejects.toThrow('Esta revisão humana já foi concluída.');
+  });
+
+  it('deve encaminhar atribuição de responsável para o serviço', async () => {
+    const id = 'ticket-001';
+    const dados = { responsavel: 'Atendente João' };
+    const respostaEsperada = {
+      ticket: { id, status: 'ATRIBUIDO' },
+      atribuicao: { realizada: true, responsavel: 'Atendente João' },
+    };
+
+    ticketsServiceMock.assign.mockResolvedValue(respostaEsperada);
+
+    const resultado = await controller.assign(id, dados);
+
+    expect(ticketsServiceMock.assign).toHaveBeenCalledWith(id, dados);
+    expect(resultado).toEqual(respostaEsperada);
+  });
+
+  it('deve encaminhar resposta do atendente para o serviço', async () => {
+    const id = 'ticket-001';
+    const dados = { mensagem: 'Estamos verificando sua entrega.' };
+    const respostaEsperada = {
+      ticket: { id, status: 'ATRIBUIDO', mensagens: [] },
+    };
+
+    ticketsServiceMock.addAgentResponse.mockResolvedValue(respostaEsperada);
+
+    const resultado = await controller.addAgentResponse(id, dados);
+
+    expect(ticketsServiceMock.addAgentResponse).toHaveBeenCalledWith(id, dados);
+    expect(resultado).toEqual(respostaEsperada);
+  });
+
+  it('deve propagar erro quando o registro de resposta do atendente falhar', async () => {
+    ticketsServiceMock.addAgentResponse.mockRejectedValue(
+      new Error('Chamado não encontrado.'),
+    );
+
+    await expect(
+      controller.addAgentResponse('inexistente', { mensagem: 'Olá' }),
+    ).rejects.toThrow('Chamado não encontrado.');
   });
 });

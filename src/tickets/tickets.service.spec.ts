@@ -771,4 +771,161 @@ describe('TicketsService', () => {
       expect(ticketsRepositoryMock.update).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('assign', () => {
+    it.each([
+      'APROVADO',
+      'CORRIGIDO',
+      'CLASSIFICADO_MANUALMENTE',
+      'AGUARDANDO_CLIENTE',
+    ] as const)(
+      'deve atribuir chamado com status %s e preservar dados anteriores',
+      async (statusInicial) => {
+        const chamado = criarChamado(statusInicial);
+        const mensagemOriginal = chamado.ticket.mensagem;
+        ticketsRepositoryMock.findById.mockResolvedValue(chamado);
+
+        const resultado = await service.assign('ticket-001', {
+          responsavel: '  Atendente João  ',
+        });
+
+        expect(stateMachineMock.transition).toHaveBeenCalledWith(
+          statusInicial,
+          'ATRIBUIDO',
+        );
+        expect(resultado.ticket.status).toBe('ATRIBUIDO');
+        expect(resultado.ticket.mensagem).toBe(mensagemOriginal);
+        expect(resultado.atribuicao).toEqual({
+          realizada: true,
+          responsavel: 'Atendente João',
+        });
+        expect(ticketsRepositoryMock.update).toHaveBeenCalledWith(resultado);
+      },
+    );
+
+    it.each([
+      'AGUARDANDO_REVISAO_HUMANA',
+      'TRIAGEM_MANUAL',
+      'AGUARDANDO_RESPOSTA_CLIENTE',
+      'CONCLUIDO',
+      'ATRIBUIDO',
+    ] as const)(
+      'deve rejeitar atribuição para chamado com status %s',
+      async (statusInicial) => {
+        const chamado = criarChamado(statusInicial);
+        ticketsRepositoryMock.findById.mockResolvedValue(chamado);
+        stateMachineMock.transition.mockImplementationOnce(
+          (current: string, next: string) => {
+            throw new BadRequestException(
+              `Transição de chamado inválida: ${current} -> ${next}`,
+            );
+          },
+        );
+
+        await expect(
+          service.assign('ticket-001', { responsavel: 'Atendente João' }),
+        ).rejects.toThrow(BadRequestException);
+
+        expect(ticketsRepositoryMock.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('deve lançar NotFoundException para ID inexistente', async () => {
+      ticketsRepositoryMock.findById.mockResolvedValue(null);
+
+      await expect(
+        service.assign('ticket-inexistente', {
+          responsavel: 'Atendente João',
+        }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(ticketsRepositoryMock.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('addAgentResponse', () => {
+    it.each(['ATRIBUIDO', 'AGUARDANDO_CLIENTE'] as const)(
+      'deve registrar resposta de ATENDENTE em %s preservando histórico e status',
+      async (statusInicial) => {
+        const chamado = criarChamado(statusInicial);
+        chamado.atribuicao = {
+          realizada: true,
+          responsavel: 'Atendente João',
+        };
+        const quantidadeAnterior = chamado.ticket.mensagens.length;
+        ticketsRepositoryMock.findById.mockResolvedValue(chamado);
+
+        const resultado = await service.addAgentResponse('ticket-001', {
+          mensagem: '  Estamos verificando sua entrega.  ',
+        });
+
+        expect(resultado.ticket.status).toBe(statusInicial);
+        expect(resultado.ticket.mensagens).toHaveLength(quantidadeAnterior + 1);
+        const ultima = resultado.ticket.mensagens.at(-1)!;
+        expect(ultima.remetente).toBe('ATENDENTE');
+        expect(ultima.conteudo).toBe('Estamos verificando sua entrega.');
+        expect(ultima.id).toBeTruthy();
+        expect(ultima.dataHora).toBeTruthy();
+        expect(ticketsRepositoryMock.update).toHaveBeenCalledWith(resultado);
+      },
+    );
+
+    it('deve rejeitar AGUARDANDO_CLIENTE sem atribuição', async () => {
+      const chamado = criarChamado('AGUARDANDO_CLIENTE');
+      chamado.atribuicao = { realizada: false, responsavel: null };
+      ticketsRepositoryMock.findById.mockResolvedValue(chamado);
+
+      await expect(
+        service.addAgentResponse('ticket-001', { mensagem: 'Olá' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(ticketsRepositoryMock.update).not.toHaveBeenCalled();
+    });
+
+    it('deve rejeitar ATRIBUIDO sem responsável válido', async () => {
+      const chamado = criarChamado('ATRIBUIDO');
+      chamado.atribuicao = { realizada: true, responsavel: '   ' };
+      ticketsRepositoryMock.findById.mockResolvedValue(chamado);
+
+      await expect(
+        service.addAgentResponse('ticket-001', { mensagem: 'Olá' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(ticketsRepositoryMock.update).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      'APROVADO',
+      'CORRIGIDO',
+      'CLASSIFICADO_MANUALMENTE',
+      'AGUARDANDO_REVISAO_HUMANA',
+      'TRIAGEM_MANUAL',
+      'CONCLUIDO',
+      'RECEBIDO',
+      'EM_ANALISE',
+      'AGUARDANDO_RESPOSTA_CLIENTE',
+    ] as const)(
+      'deve rejeitar resposta do atendente em status %s',
+      async (statusBloqueado) => {
+        const chamado = criarChamado(statusBloqueado);
+        chamado.atribuicao = {
+          realizada: true,
+          responsavel: 'Atendente João',
+        };
+        ticketsRepositoryMock.findById.mockResolvedValue(chamado);
+
+        await expect(
+          service.addAgentResponse('ticket-001', { mensagem: 'Olá' }),
+        ).rejects.toThrow(BadRequestException);
+        expect(ticketsRepositoryMock.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it('deve lançar NotFoundException para chamado inexistente', async () => {
+      ticketsRepositoryMock.findById.mockResolvedValue(null);
+
+      await expect(
+        service.addAgentResponse('inexistente', { mensagem: 'Olá' }),
+      ).rejects.toThrow(NotFoundException);
+      expect(ticketsRepositoryMock.update).not.toHaveBeenCalled();
+    });
+  });
 });

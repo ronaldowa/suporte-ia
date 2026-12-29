@@ -9,6 +9,8 @@ import {
 import { CreateTicketDto } from './dto/create-ticket.dto.js';
 import { ReviewTicketDto } from './dto/review-ticket.dto.js';
 import { CustomerResponseDto } from './dto/customer-response.dto.js';
+import { AgentResponseDto } from './dto/agent-response.dto.js';
+import { AssignTicketDto } from './dto/assign-ticket.dto.js';
 
 import { InvestigationService } from '../ai/investigation.service.js';
 import { HumanReviewService } from './review/human-review.service.js';
@@ -386,6 +388,78 @@ export class TicketsService {
 
     chamado.revisaoHumana = revisaoHumana;
     chamado.direcionamento = direcionamentoFinal;
+
+    await this.ticketsRepository.update(chamado);
+
+    return chamado;
+  }
+
+  /**
+   * Atribui um chamado a um responsável humano.
+   */
+  async assign(
+    id: string,
+    data: AssignTicketDto,
+  ): Promise<TicketAnalysisResult> {
+    const chamado = await this.findById(id);
+
+    chamado.ticket.status = this.stateMachine.transition(
+      chamado.ticket.status,
+      'ATRIBUIDO',
+    );
+
+    chamado.atribuicao = {
+      realizada: true,
+      responsavel: data.responsavel.trim(),
+    };
+
+    await this.ticketsRepository.update(chamado);
+
+    return chamado;
+  }
+
+  /**
+   * Registra a resposta de um atendente humano no histórico do chamado.
+   */
+  async addAgentResponse(
+    id: string,
+    data: AgentResponseDto,
+  ): Promise<TicketAnalysisResult> {
+    const chamado = await this.findById(id);
+
+    const statusAtual = chamado.ticket.status;
+    if (
+      statusAtual !== 'ATRIBUIDO' &&
+      statusAtual !== 'AGUARDANDO_CLIENTE'
+    ) {
+      throw new BadRequestException(
+        'Este chamado não está em um estado que permita resposta do atendente.',
+      );
+    }
+
+    if (
+      !chamado.atribuicao.realizada ||
+      typeof chamado.atribuicao.responsavel !== 'string' ||
+      !chamado.atribuicao.responsavel.trim()
+    ) {
+      throw new BadRequestException(
+        'O chamado precisa possuir um responsável atribuído válido para receber resposta do atendente.',
+      );
+    }
+
+    const mensagemNormalizada = data.mensagem.trim();
+    if (!mensagemNormalizada) {
+      throw new BadRequestException(
+        'A mensagem do atendente não pode estar vazia.',
+      );
+    }
+
+    chamado.ticket.mensagens.push({
+      id: randomUUID(),
+      remetente: 'ATENDENTE',
+      conteudo: mensagemNormalizada,
+      dataHora: new Date().toISOString(),
+    });
 
     await this.ticketsRepository.update(chamado);
 
