@@ -289,4 +289,43 @@ describe('JsonTicketsRepository', () => {
       repository.findAll(),
     ).rejects.toThrow(InternalServerErrorException);
   });
+
+  it('deve preservar caracteres acentuados e emojis em UTF-8', async () => {
+    const ticket = createTicket('ticket-utf8');
+    const mensagemAcentuada = 'Olá, solicitação, Logística, atualização, você';
+    const caracteres = 'áãçéêíóôú';
+    const emojis = '📦 🚚 ✅';
+
+    ticket.ticket.mensagem = mensagemAcentuada;
+    ticket.ticket.mensagens = [
+      {
+        id: 'msg-1',
+        remetente: 'ATENDENTE',
+        conteudo: mensagemAcentuada,
+        dataHora: '2026-12-29T00:00:00.000Z',
+      },
+      {
+        id: 'msg-2',
+        remetente: 'ATENDENTE',
+        conteudo: caracteres,
+        dataHora: '2026-12-29T00:00:01.000Z',
+      },
+      {
+        id: 'msg-3',
+        remetente: 'ATENDENTE',
+        conteudo: emojis,
+        dataHora: '2026-12-29T00:00:02.000Z',
+      },
+    ];
+
+    await repository.create(ticket);
+
+    const newRepository = new JsonTicketsRepository();
+    const result = await newRepository.findById('ticket-utf8');
+
+    expect(result?.ticket.mensagem).toBe(mensagemAcentuada);
+    expect(result?.ticket.mensagens[0].conteudo).toBe(mensagemAcentuada);
+    expect(result?.ticket.mensagens[1].conteudo).toBe(caracteres);
+    expect(result?.ticket.mensagens[2].conteudo).toBe(emojis);
+  });
 });
