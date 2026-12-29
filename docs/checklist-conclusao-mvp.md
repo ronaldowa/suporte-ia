@@ -291,3 +291,33 @@ Os resultados quantitativos, as limitações observadas e as oportunidades de ev
 **Status final:** desenvolvimento funcional, avaliação de qualidade e homologação funcional V1 concluídos.
 
 A aprovação para produção não foi concedida. As evoluções operacionais identificadas ficam registradas para planejamento de uma futura versão 2.
+
+---
+
+## 10. Atualização de acompanhamento — Missões 2 e 3 (29/12/2026)
+
+> O histórico da V1 nas seções 1 a 9 foi preservado integralmente. Esta seção registra as evoluções implementadas posteriormente, sem conceder aprovação para produção.
+
+| Missão | Entrega | Estado | Evidência principal |
+|---|---|---|---|
+| 2 – 2.7 | Integração Telegram (Long Polling condicional, `/start`, investigação, revisão humana obrigatória, sanitização de logs e idempotência em memória) | [x] Homologada localmente com ressalvas | `src/telegram/`, `docs/homologacao-telegram-v2.md` |
+| 3.2.2 | Atribuição inicial de chamados (`PATCH /tickets/:id/assign`) | [x] Implementada e testada | `AssignTicketDto`, `TicketsService.assign()` |
+| 3.3.2 | Registro de respostas humanas (`POST /tickets/:id/agent-responses`) | [x] Implementada e testada | `AgentResponseDto`, `TicketsService.addAgentResponse()` |
+| 3.4.2 | Envio de resposta humana pelo Telegram com persistência prévia e deduplicação em memória (`POST /tickets/:id/agent-responses/telegram`) | [x] Implementada e testada | `TelegramAgentResponsesController`, `TelegramService.sendAgentMessage()`, índice reverso em `TelegramSessionService` |
+| 3.5 – 3.6 | Auditoria UTF-8 (causa identificada no cliente PowerShell 5.1) e teste automatizado de regressão com acentos e emojis | [x] Concluída | `src/tickets/repositories/json-tickets.repository.spec.ts` |
+
+### Validações mais recentes registradas
+
+- Testes unitários: **222 aprovados** em `npm test` (23 arquivos na Missão 3.4.2) + novo teste de regressão UTF-8 aprovado em `json-tickets.repository.spec.ts` (11/11 na Missão 3.6).
+- Lint (`npm run lint`): **0 warnings e 0 errors** (56 arquivos).
+- Build (`npm run build`): **aprovado**.
+
+### Limitações e pendências obrigatórias antes de produção
+
+- [ ] Autenticação e autorização real de clientes e atendentes.
+- [ ] Banco de dados relacional e migrations (persistência atual em `data/tickets.json`).
+- [ ] Persistência de sessões Telegram, índice reverso `ticketId -> sessão` e chaves de deduplicação (atualmente em memória, perdidos no reinício).
+- [ ] Lock/coordenação automática de instância única para o Long Polling.
+- [ ] Integração com pedidos e dados reais (proibida até a implementação de autenticação).
+- [ ] Conclusão operacional (`CONCLUIDO`) e reabertura de chamados.
+- [ ] Aprovação formal para produção (**NÃO CONCEDIDA**).

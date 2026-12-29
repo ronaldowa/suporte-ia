@@ -1,103 +1,56 @@
-# Contratos entre módulos — Suporte IA
+# Contratos entre módulos e HTTP — Suporte IA
+
+> Atualizado com os contratos implementados nas Missões 2 e 3.2–3.6. **Aprovação para produção não concedida.**
 
 ## 1. Objetivo
 
-Definir os formatos de comunicação entre os módulos Tickets, AI e Routing.
+Definir os formatos de comunicação entre os módulos `Tickets`, `AI`, `Routing` e `Telegram`, bem como os contratos HTTP expostos pela aplicação.
 
-Os contratos estabelecem quais informações cada módulo recebe e devolve.
+## 2. Entrada para investigação da IA (`InvestigationService`)
 
-## 2. Entrada para classificação da IA
+`TicketsService` aciona `InvestigationService.decide(mensagem, historico, perguntasRealizadas, perguntasAnteriores)`:
 
-O TicketsModule enviará ao AiModule:
+- `mensagem`: mensagem atual do cliente (separada do histórico anterior).
+- `historico`: lista cronológica de mensagens anteriores (vazia se não houver).
+- `perguntasRealizadas`: inteiro entre `0` e `3`.
+- `perguntasAnteriores`: perguntas já enviadas pela IA (usado para bloquear repetição).
 
-```json
-{
-  "mensagem": "Meu pedido está atrasado.",
-  "historico": [
-    "Cliente realizou uma compra.",
-    "Cliente entrou em contato anteriormente."
-  ]
-}
-```
+## 3. Resposta estruturada da investigação (`InvestigationDecision`)
 
-Campos:
-
-- mensagem: texto enviado pelo cliente.
-- historico: lista de mensagens anteriores disponíveis.
-
-Se não houver histórico, será enviada uma lista vazia.
-
-## 3. Resposta da IA
-
-O AiModule deverá retornar:
+Validada com Zod (`InvestigationDecisionSchema`):
 
 ```json
 {
-  "categoria": "ENTREGA",
-  "confianca": 0.96,
-  "justificativa": "O cliente relata atraso na entrega.",
-  "resumo": "Cliente relata atraso no pedido."
+  "decisao": "CONCLUIR",
+  "analise": {
+    "categoria": "ENTREGA",
+    "confianca": 0.96,
+    "justificativa": "O cliente relata atraso na entrega.",
+    "resumo": "Cliente relata atraso no pedido."
+  },
+  "pergunta": null,
+  "informacoesFaltantes": [],
+  "motivoTriagem": null
 }
 ```
 
-### Definição dos campos
+Valores de `decisao`:
+- `CONCLUIR`: exige `analise` com `categoria` válida (não nula).
+- `PERGUNTAR`: exige `pergunta` não repetida e respeita o limite máximo de 3 perguntas.
+- `TRIAGEM_MANUAL`: exige `motivoTriagem` e encaminha o chamado para análise humana.
 
-- categoria: identificador permitido ou null quando não houver classificação.
-- confianca: número entre 0 e 1.
-- justificativa: explicação breve da classificação.
-- resumo: síntese das informações disponíveis.
+A IA não decide o setor responsável, não aprova revisões e não executa ações em pedidos.
 
-A IA não deverá retornar uma decisão de aprovação humana.
+## 4. Encaminhamento (`RoutingService`)
 
-A confiança é um indicador fornecido pelo modelo, não uma garantia estatística de acerto.
-
-## 4. Validação pelo TicketsModule
-
-O TicketsModule deverá verificar:
-
-1. Se a resposta possui os campos obrigatórios.
-2. Se a categoria pertence à lista permitida ou é null.
-3. Se a confiança é numérica e está entre 0 e 1.
-4. Se justificativa e resumo possuem formato válido.
-5. Se a resposta está de acordo com o contrato.
-
-Respostas inválidas deverão ser rejeitadas como classificações e encaminhadas para revisão humana.
-
-## 5. Regra de revisão humana
-
-A decisão será controlada pelo Node.js.
-
-A revisão será obrigatória quando:
-
-- A categoria for null.
-- A confiança estiver abaixo do limite configurado.
-- A resposta da IA for inválida.
-- A integração com a IA falhar.
-
-O limite de confiança será definido após os testes do MVP.
-
-## 6. Encaminhamento
-
-O TicketsModule enviará ao RoutingModule uma categoria validada.
-
-Exemplo:
+`RoutingService.suggest(categoria)` recebe uma `TicketCategory` validada e retorna `RoutingResult`:
 
 ```json
 {
-  "categoria": "ENTREGA"
+  "setor": "LOGISTICA",
+  "justificativa": "O chamado está relacionado à entrega."
 }
 ```
-
-O RoutingModule retornará:
-
-```json
-{
-  "categoria": "ENTREGA",
-  "setorSugerido": "LOGISTICA"
-}
-```
-
-## 7. Categorias e setores
 
 | Categoria | Setor |
 |---|---|
@@ -108,24 +61,62 @@ O RoutingModule retornará:
 | PRODUTO | SUPORTE_PRODUTOS |
 | OUTROS | TRIAGEM_MANUAL |
 
-## 8. Resultado apresentado ao atendente
+## 5. Revisão humana obrigatória (`HumanReview`)
 
-O sistema deverá apresentar:
+- Todo chamado concluído pela investigação (`AGUARDANDO_REVISAO_HUMANA`) ou encaminhado (`TRIAGEM_MANUAL`) recebe `revisaoHumana` com `obrigatoria: true` e `status: 'PENDENTE'`.
+- Decisões permitidas em `PATCH /tickets/:id/review`: `APROVAR`, `CORRIGIR` e `CLASSIFICAR_MANUALMENTE`.
+- Falhas da IA ou respostas inválidas encaminham automaticamente para `TRIAGEM_MANUAL`.
+- A revisão humana não atribui o chamado automaticamente.
 
-- Mensagem original.
-- Categoria sugerida.
-- Indicador de confiança.
-- Justificativa.
-- Resumo do histórico.
-- Setor sugerido, quando aplicável.
-- Indicação de revisão humana.
+## 6. Atribuição de chamado (`TicketAssignment`)
 
-O atendente poderá aprovar ou corrigir a classificação e o setor.
+```json
+{
+  "realizada": true,
+  "responsavel": "Atendente João"
+}
+```
 
-## 9. Responsabilidade final
+- Contrato atual **não** inclui `dataAtribuicao`.
+- Transição controlada exclusivamente por `TicketStateMachineService.transition(statusAtual, 'ATRIBUIDO')`.
+- Estados aceitos: `APROVADO`, `CORRIGIDO`, `CLASSIFICADO_MANUALMENTE` e `AGUARDANDO_CLIENTE`.
+- Estados pré-revisão, `CONCLUIDO` e reatribuição (`ATRIBUIDO -> ATRIBUIDO`) retornam `400 Bad Request`.
 
-A IA interpreta as informações.
+## 7. Mensagens do chamado (`TicketMessage`)
 
-O Node.js valida os dados e aplica as regras.
+```json
+{
+  "id": "uuid",
+  "remetente": "ATENDENTE",
+  "conteudo": "Estamos verificando sua entrega.",
+  "dataHora": "2026-12-29T00:00:00.000Z"
+}
+```
 
-O atendente humano toma a decisão final.
+- Remetentes permitidos (`TicketMessageSender`): `'CLIENTE' | 'IA' | 'ATENDENTE'`.
+- Persistência em UTF-8 via `JsonTicketsRepository` (`data/tickets.json`), com preservação de acentos e emojis validada por teste de regressão.
+
+## 8. Endpoints HTTP
+
+| Método | Rota | DTO / Corpo | Comportamento |
+|---|---|---|---|
+| `POST` | `/tickets` | `CreateTicketDto` (`cliente`, `mensagem`, `historico?`) | Cria chamado e inicia investigação pela IA. |
+| `GET` | `/tickets` | — | Lista todos os chamados persistidos. |
+| `GET` | `/tickets/:id` | — | Consulta um chamado por ID (`404` se inexistente). |
+| `POST` | `/tickets/:id/responses` | `CustomerResponseDto` (`resposta`) | Registra resposta do cliente e continua investigação. |
+| `PATCH` | `/tickets/:id/review` | `ReviewTicketDto` (`decisao`, `responsavel`, `categoria?`, `setor?`) | Registra revisão humana obrigatória. |
+| `PATCH` | `/tickets/:id/assign` | `AssignTicketDto` (`responsavel`) | Atribui chamado aprovado/revisado a um responsável (`trim()`). |
+| `POST` | `/tickets/:id/agent-responses` | `AgentResponseDto` (`mensagem`) | Registra resposta `ATENDENTE` (exige `ATRIBUIDO` ou `AGUARDANDO_CLIENTE` com atribuição válida; não altera status). |
+| `POST` | `/tickets/:id/agent-responses/telegram` | `AgentResponseDto` (`mensagem`) | Persiste a resposta antes via `TicketsService.addAgentResponse()` e tenta enviar ao Telegram via `TelegramService.sendAgentMessage()`. Retorna `telegramEntregue` e, quando `false`, `telegramMotivo` (`DUPLICADO`, `SESSAO_NAO_ENCONTRADA` ou `FALHA_ENVIO`). |
+
+## 9. Contrato do canal Telegram (`TelegramModule`)
+
+- Recebe apenas conversas privadas (`chat.type === 'private'`).
+- `/start` envia boas-vindas sem criar chamado.
+- Polling só inicia se `TELEGRAM_BOT_TOKEN` estiver definido e `TELEGRAM_POLLING_ENABLED === 'true'`.
+- Estado em memória (`TelegramSessionService`): sessões por `telegramUserId`, índice reverso `ticketId -> sessão`, `processedUpdateIds`, `pendingReplies` e `sentAgentMessageIds` — perdido ao reiniciar o servidor.
+
+## 10. Responsabilidade final e limitações
+
+- A IA interpreta e sugere; o Node.js valida e aplica regras; o atendente humano decide e responde.
+- Limitações atuais: sem autenticação real, sem banco de dados relacional, sem coordenação multi-instância e sem acesso a pedidos ou dados reais de clientes.
