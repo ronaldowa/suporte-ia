@@ -321,3 +321,42 @@ A aprovação para produção não foi concedida. As evoluções operacionais id
 - [ ] Integração com pedidos e dados reais (proibida até a implementação de autenticação).
 - [ ] Conclusão operacional (`CONCLUIDO`) e reabertura de chamados.
 - [ ] Aprovação formal para produção (**NÃO CONCEDIDA**).
+
+---
+
+## 11. Controle de acompanhamento — Missões da Avaliação de Qualidade da IA (Missões 4.x)
+
+> Controle operacional regido pela Skill `project-execution-planning`. O histórico das seções 1 a 10 permanece preservado integralmente. **Aprovação para produção não concedida.**
+
+### 11.1 Mapa de estados das Missões 4.x
+
+| Missão | Descrição | Estado Oficial | Observação / Governança |
+|---|---|---|---|
+| **4.1** | Auditoria da avaliação de qualidade da IA | `CONCLUIDA` | Relatório entregue e sequência autorizada pelo usuário |
+| **4.2.1** | Alinhamento metodológico | `CONCLUIDA` | 5 decisões metodológicas aprovadas pelo usuário |
+| **4.2.2.1** | Atualização documental (Protocolo v1.5, Errata v1.0.1, Skill) | `CONCLUIDA` | Auditoria final aprovada pelo usuário |
+| **4.2.3** | Auditoria do Dataset v2.0.0 e do Avaliador I05 | `CONCLUIDA` | Pareceres de `software-architect` e `suporte-ia-engineer`; decisões de `ENT-004`, `PRO-001` e `TRIAGEM_MANUAL` pré-limite aprovadas |
+| **4.2.4** | Atualização metodológica para Protocolo v1.6 e Skill | `CONCLUIDA` | Consolidada e refinada pela MISSÃO 4.2.4.1 |
+| **4.2.4.1** | Correção da classificação I03, separação de taxas e confirmação final de `NAO_APLICAVEL_CONTRATO` | `CONCLUIDA` | **Aprovação formal concedida pelo usuário em 30/12/2026** (`AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`) |
+| **4.2.5** *(Etapa 2)* | Congelamento v1.0.0 e criação do Dataset v2.0.0 | `BLOQUEADA` | Aguarda autorização explícita e separada do usuário para execução |
+| **4.2.6** *(Etapa 3)* | Contratos (`types.ts`) e validador pré-execução de dataset | `PLANEJADA` | Depende de 4.2.5 `CONCLUIDA` + autorização explícita |
+| **4.2.7** *(Etapa 4)* | Correção do Avaliador I05, `erroExecucao`/`erroContrato` e testes | `PLANEJADA` | Depende de 4.2.6 `CONCLUIDA` + autorização explícita |
+| **4.2.8** *(Etapa 5)* | Adequação de I03 (4+1 estados) e rastreabilidade §10.3 no `runner.ts` | `PLANEJADA` | Depende de 4.2.7 `CONCLUIDA` + autorização explícita |
+| **4.2.9** *(Etapa 6)* | Execução real v2.0.0 (OpenAI), avaliação humana e meta formal de I05 | `PLANEJADA` | Depende de 4.2.5–4.2.8 `CONCLUIDA` + autorização explícita de chamadas à OpenAI |
+
+### 11.2 Registro formal de conclusão — MISSÃO 4.2.4.1
+
+- **Missão:** `4.2.4.1` — Correção da classificação I03 e verificação final das ressalvas (Protocolo v1.6 e Skill `ai-quality-evaluation`).
+- **Decisão formal do usuário:** `APROVADA` em **30/12/2026**.
+- **Transição de estado:** `AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`.
+- **Escopo concluído (preservado sem alterações nesta etapa):**
+  - Distinção formal entre falha de execução (`erroExecucao`) e violação de contrato estruturado em decisão obtida (`erroContrato`), eliminando a ambiguidade entre `AUSENTE_INDEVIDO` e `NAO_AVALIADO_FALHA_TECNICA`.
+  - Separação conceitual entre `taxaFalhaExecucao` (`erroExecucao`) e `taxaViolacaoContrato` (`erroContrato`), mantendo a taxa consolidada apenas como dado complementar acompanhado das duas parcelas.
+  - Preservação dos 4 estados mutuamente exclusivos de I03 (`PRESENTE`, `PENDENTE_AVALIACAO_HUMANA`, `NAO_APLICAVEL_CONTRATO`, `AUSENTE_INDEVIDO`) + identificação separada `NAO_AVALIADO_FALHA_TECNICA`, com guardas explícitas de denominador zero (`não mensurado`).
+  - Confirmação explícita de que `PERGUNTAR` sem pergunta e `TRIAGEM_MANUAL` sem motivo de triagem obtidos sem `erroExecucao` são `NAO_APLICAVEL_CONTRATO` exclusivamente para I03, registrados simultaneamente como `erroContrato` e nunca contabilizados como acerto em I05.
+- **Critérios de aceite verificados e evidências da auditoria final:**
+  - Revisão cruzada dos dois arquivos (`docs/avaliacao-ia/protocolo-avaliacao.md` e `.agents/skills/ai-quality-evaluation/SKILL.md`): `software-architect` (**APROVADO**) e `suporte-ia-engineer` (**APROVADO**).
+  - Verificação de codificação UTF-8 sem BOM e sem `U+FFFD`: `protocolo-avaliacao.md` (`37.242` bytes, `BOM=False`, `29/12/2026 23:17`) e `SKILL.md` (`14.188` bytes, `BOM=False`, `29/12/2026 23:17`).
+  - Escopo respeitado: nenhuma alteração em código, testes, dataset (`dataset-avaliacao.json`) ou registros históricos de 27/12/2026 (`execucao-2026-12-27T22-34-03-735Z.json`, `avaliacao-resumos.json`, `avaliacao-decisoes.json`).
+  - Governança: nenhuma chamada externa à OpenAI ou Telegram, nenhuma leitura de `.env` e nenhuma operação Git executada.
+- **Restrição de continuidade:** esta aprovação encerra formalmente a **MISSÃO 4.2.4.1** e **não** autoriza implementação técnica. A **MISSÃO 4.2.5 (Etapa 2)** permanece **`BLOQUEADA`** até autorização explícita e separada do usuário.

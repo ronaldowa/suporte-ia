@@ -1,8 +1,8 @@
 # Protocolo de Avaliação da Qualidade da IA
 
 **Projeto:** Suporte IA
-**Versão:** 1.4
-**Status:** Metodologia revisada após a primeira execução real
+**Versão:** 1.6
+**Status:** Metodologia atualizada após auditoria do dataset v2.0.0 e do avaliador I05 (Missão 4.2.3)
 **Dataset previsto:** 30 chamados fictícios
 
 ## 1. Objetivo
@@ -167,43 +167,42 @@ São exemplos de decisões legítimas:
 
 Essas decisões não deverão ser classificadas automaticamente como falhas técnicas.
 
-### 6.2 Falhas técnicas
+### 6.2 Falhas de execução e violações de contrato
 
-São exemplos:
+A avaliação separa explicitamente duas categorias distintas, sem classificar genericamente toda saída estruturalmente inválida como falha técnica de execução:
 
-- Exceção durante a execução da investigação.
-- Falha de comunicação com o modelo externo.
-- Erro de processamento do modelo.
-- Resposta estruturada inválida produzida pelo modelo.
-- Erro técnico identificado e convertido em uma decisão de contingência.
+1. **Falha de execução (`erroExecucao`):**
+   Exceção, erro de comunicação/processamento do modelo externo ou fallback técnico de contingência que impeça obter uma decisão utilizável.
+   - Exemplos: exceções lançadas durante a investigação, falha de comunicação com o modelo externo, erro de processamento que impeça retorno utilizável e retornos de contingência do `InvestigationService`, incluindo `'Não foi possível concluir a investigação automaticamente.'` e `'A IA não forneceu uma categoria válida para a conclusão.'`.
+   - O avaliador deverá reconhecer tanto exceções lançadas quanto sinais explícitos de falha de execução retornados pelo serviço, mesmo quando a resposta recebida for `TRIAGEM_MANUAL`.
+   - Caso o texto ou mecanismo de contingência seja alterado, a identificação deverá ser atualizada e testada.
 
-O avaliador deverá reconhecer tanto exceções lançadas quanto sinais explícitos de falha técnica retornados pelo serviço.
+2. **Violação de contrato estruturado (`erroContrato`):**
+   Decisão obtida sem falha de execução, mas estruturalmente inválida frente a `InvestigationDecisionSchema`.
+   - Exemplos: `CONCLUIR` com `categoria === null`, `CONCLUIR` sem `analise`, com `resumo` ausente/vazio ou com `pergunta`/`motivoTriagem`; `PERGUNTAR` sem `pergunta` ou com `analise`/`motivoTriagem`; `TRIAGEM_MANUAL` sem `motivoTriagem` ou com `analise`/`pergunta`.
+   - Não deve ser classificada genericamente como falha de execução (`erroExecucao`), devendo ser registrada separadamente na **taxa de violação de contrato**.
+   - Em I01, I02 e I05, qualquer `erroContrato` impede acerto e permanece nos denominadores quando o caso for elegível. Em I03, quando a decisão `CONCLUIR` foi obtida sem `erroExecucao` mas sem resumo válido, o caso é classificado especificamente como `AUSENTE_INDEVIDO` (ver §7.2).
 
-No comportamento atual do InvestigationService, o motivo:
+Tanto `erroExecucao` quanto `erroContrato` nunca poderão ser contabilizados como acertos em I01, I02 ou I05 e permanecem obrigatoriamente nos denominadores sempre que o caso for elegível.
 
-`Não foi possível concluir a investigação automaticamente.`
-
-identifica o retorno de contingência utilizado quando ocorre uma falha durante a investigação.
-
-Esse sinal deverá ser tratado como falha técnica na avaliação, mesmo quando a resposta recebida for TRIAGEM_MANUAL.
-
-Caso o texto ou mecanismo de contingência seja alterado, a identificação deverá ser atualizada e testada.
-
-Não se deverá classificar toda resposta TRIAGEM_MANUAL como falha técnica.
+Não se deverá classificar toda resposta `TRIAGEM_MANUAL` como falha de execução.
 
 Erros de configuração do dataset ou dos dados de referência deverão ser registrados separadamente, não confundidos com falhas do modelo.
 
-### 6.3 Taxa de falha técnica
+### 6.3 Taxas de falha de execução e de violação de contrato
 
-Indicador independente para medir a proporção de execuções que apresentaram falha técnica.
+Para evitar que falhas operacionais/de execução sejam confundidas com violações estruturais de contrato, as duas taxas devem ser medidas e reportadas **separadamente** (com guarda de denominador zero: se o total de execuções for `0`, reportar **`não mensurado`**):
 
-**Fórmula:**
+- **Taxa de falha de execução (`erroExecucao`):**
+  $$\text{Taxa de falha de execução (\%)} = \frac{\text{execuções com } \text{erroExecucao}}{\text{total de execuções realizadas}} \times 100$$
 
-Taxa de falha técnica = execuções com falha técnica / total de execuções realizadas × 100
+- **Taxa de violação de contrato (`erroContrato`):**
+  $$\text{Taxa de violação de contrato (\%)} = \frac{\text{execuções com } \text{erroContrato}}{\text{total de execuções realizadas}} \times 100$$
 
-Todas as falhas técnicas deverão permanecer identificadas no conjunto avaliado.
+- **Taxa consolidada de falha técnica *(opcional, apenas quando acompanhada das duas parcelas acima)*:**
+  $$\text{Taxa consolidada de falha técnica (\%)} = \frac{\text{execuções com } \text{erroExecucao} \text{ ou } \text{erroContrato}}{\text{total de execuções realizadas}} \times 100$$
 
-Nenhuma falha técnica poderá ser contabilizada como decisão correta, classificação correta ou encaminhamento correto.
+Nunca se deve apresentar a taxa de violação de contrato como se fosse taxa de falha de execução (nem o inverso). Todas as ocorrências deverão permanecer identificadas no conjunto avaliado, e nenhuma delas poderá ser contabilizada como decisão correta, classificação correta ou encaminhamento correto.
 
 ## 7. Indicador I03 — Qualidade dos resumos
 
@@ -235,27 +234,68 @@ Cada avaliação deverá registrar:
 
 As notas humanas deverão ser preservadas por caso, critério e execução, permitindo rastrear a avaliação realizada.
 
-### 7.2 Resumos ausentes ou inválidos
+### 7.2 Classificação de presença, pendência humana, ausência estrutural, falha de geração e falha técnica
 
-Resumos inexistentes, vazios ou inválidos serão registrados como falhas de geração.
+Pelo contrato vigente em `InvestigationDecisionSchema` (`src/ai/schemas/investigation-decision.schema.ts`):
 
-Não serão excluídos silenciosamente e não receberão uma avaliação humana fictícia de zero pontos.
+- `CONCLUIR` **exige** `analise` preenchida com `resumo` não vazio (`AiAnalysisSchema.resumo`).
+- `PERGUNTAR` e `TRIAGEM_MANUAL` **proíbem** `analise` (`analise: null`), portanto não produzem resumo por definição de contrato.
 
-A qualidade média será calculada somente sobre resumos válidos efetivamente avaliados.
+Para eliminar ambiguidades entre validação estrutural e medição de resumos, a classificação de I03 utiliza `erroExecucao` (falha de execução sem decisão utilizável) como guarda primária — e **não** `erroContrato` genérico. Assim, uma mesma ocorrência pode receber classificações complementares em indicadores distintos, desde que explicitamente documentadas:
 
-A taxa de falha de geração de resumos será apresentada separadamente:
+- Uma decisão `CONCLUIR` obtida **sem falha de execução** (`erroExecucao === undefined`), mas com resumo ausente, vazio ou inválido (inclusive `analise === null`), é classificada em **I03 como `AUSENTE_INDEVIDO`** (entrando na taxa de falha de geração) e, simultaneamente, como **saída estruturalmente inválida em I01, I02 e I05** (nunca contando como acerto e integrando a **taxa de violação de contrato** — sem ser confundida com falha de execução).
+- Uma **falha de execução sem resultado utilizável** (`erroExecucao !== undefined` — exceções lançadas ou fallbacks técnicos que impeçam a obtenção de decisão válida) é classificada separadamente em **I03 como `NAO_AVALIADO_FALHA_TECNICA`** e contabilizada na **taxa de falha de execução**, sem ser confundida com ausência estrutural (`NAO_APLICAVEL_CONTRATO`), com falha de geração (`AUSENTE_INDEVIDO`) nem com violação de contrato em decisão obtida (`erroContrato`).
 
-Taxa de falha de geração = resumos ausentes ou inválidos / total de casos avaliados × 100
+Casos com decisão obtida sem falha de execução são classificados em exatamente um dos **quatro estados mutuamente exclusivos** abaixo, e falhas de execução sem decisão utilizável são identificadas separadamente como `NAO_AVALIADO_FALHA_TECNICA` (garantindo partição exaustiva dos $N$ casos executados):
 
-Para fins de rastreabilidade, resumos ausentes poderão ser representados no registro de avaliação pelo marcador `[RESUMO AUSENTE]`, com pontuação total igual a zero. Esse valor é exclusivamente um marcador operacional de ausência, não representa uma avaliação humana e não integra o cálculo da média de qualidade dos resumos válidos.
+| Estado de I03 (`statusResumo`) | Condição lógica exata | Entra na média I03 ($V$)? | Entra na taxa de falha de geração ($E_{\text{res}}$)? |
+|---|---|---|---|
+| `PRESENTE` | `erroExecucao === undefined` ∧ `decisaoObtida === 'CONCLUIR'` ∧ resumo válido ∧ avaliação humana concluída | **Sim** | **Sim** (denominador) |
+| `PENDENTE_AVALIACAO_HUMANA` | `erroExecucao === undefined` ∧ `decisaoObtida === 'CONCLUIR'` ∧ resumo válido ∧ avaliação humana ainda não concluída | **Não** (aguarda avaliação humana) | **Sim** (denominador) |
+| `NAO_APLICAVEL_CONTRATO` | `erroExecucao === undefined` ∧ `decisaoObtida ∈ {PERGUNTAR, TRIAGEM_MANUAL}` (ausência estrutural esperada pelo schema) | **Não** | **Não** (reportado separadamente) |
+| `AUSENTE_INDEVIDO` | `erroExecucao === undefined` ∧ `decisaoObtida === 'CONCLUIR'` ∧ resumo ausente, vazio ou inválido | **Não** (sem nota fictícia `0`) | **Sim** (numerador e denominador) |
+| `NAO_AVALIADO_FALHA_TECNICA` *(separado)* | `erroExecucao !== undefined` (falha de execução sem resultado utilizável: exceção ou fallback técnico que impeça decisão válida) | **Não** (sem nota fictícia `0`) | **Não** (reportado separadamente e na taxa de falha de execução) |
+
+**Matriz de classificação cruzada por indicador (exemplos ilustrativos):**
+
+| Ocorrência observada | I01 / I02 / I05 (se elegível) | Taxa de falha de execução | Taxa de violação de contrato | I03 (`statusResumo`) |
+|---|---|---|---|---|
+| Exceção de rede / timeout ou fallback técnico sem decisão utilizável (`erroExecucao !== undefined`) | Permanece no denominador; **não acerta** (`0`) | **Conta** | Não conta | `NAO_AVALIADO_FALHA_TECNICA` |
+| `CONCLUIR` obtido sem falha de execução, mas `resumo` ausente, vazio ou `analise === null` | Permanece no denominador; **não acerta** (`0`) | Não conta | **Conta** (`erroContrato`) | `AUSENTE_INDEVIDO` *(entra no numerador e denominador de $E_{\text{res}}$)* |
+| `CONCLUIR` obtido sem falha de execução, com `resumo` válido, mas `categoria === null` | Permanece no denominador; **não acerta** (`0`) | Não conta | **Conta** (`erroContrato`) | `PRESENTE` ou `PENDENTE_AVALIACAO_HUMANA` *(entra no denominador de $E_{\text{res}}$)* |
+| `PERGUNTAR` ou `TRIAGEM_MANUAL` legítimo obtido sem falha de execução | Avaliado normalmente conforme referência | Não conta | Não conta | `NAO_APLICAVEL_CONTRATO` |
+| `CONCLUIR` válido com `resumo` preenchido e avaliado por humano | Avaliado normalmente conforme referência | Não conta | Não conta | `PRESENTE` |
+
+**Fórmulas explícitas de I03 e guardas de denominador zero:**
+
+- **Qualidade média dos resumos (`I03`):**
+  $$\text{I03} = \frac{\sum_{c \in V} \text{pontuacaoTotal}(c)}{|V|} \quad (\text{escala de } 0 \text{ a } 8)$$
+  $$\text{Aproveitamento (\%)} = \frac{\sum_{c \in V} \text{pontuacaoTotal}(c)}{|V| \times 8} \times 100$$
+  onde $V$ é o conjunto de casos classificados como `PRESENTE`. Casos `PENDENTE_AVALIACAO_HUMANA` permanecem fora da média até a conclusão da avaliação humana.
+  **Guarda de denominador zero:** se $|V| = 0$, tanto `I03` quanto `Aproveitamento` devem ser reportados como **`não mensurado`** (nunca `0`, `NaN` ou `100%` artificial).
+
+- **Taxa de falha de geração de resumos:**
+  $$\text{Taxa de falha de geração (\%)} = \frac{|\text{AUSENTE\_INDEVIDO}|}{|E_{\text{res}}|} \times 100$$
+  onde $E_{\text{res}} = \{c : \text{erroExecucao}(c) = \varnothing \land \text{decisaoObtida}(c) = \text{CONCLUIR}\}$, equivalendo exatamente a $|\text{PRESENTE}| + |\text{PENDENTE\_AVALIACAO\_HUMANA}| + |\text{AUSENTE\_INDEVIDO}|$.
+  Essa definição assegura que resumos ausentes/vazios em decisões `CONCLUIR` obtidas sem falha de execução sejam sempre contabilizados em `AUSENTE_INDEVIDO`, mesmo quando sinalizados como `erroContrato` em I01/I02/I05.
+  **Guarda de denominador zero:** se $|E_{\text{res}}| = 0$, a taxa de falha de geração deve ser reportada como **`não mensurado`** (nunca `0%` ou `100%` artificial).
+
+- **Contagens reportadas separadamente:**
+  - `PENDENTE_AVALIACAO_HUMANA` (resumos válidos ainda aguardando revisão humana).
+  - `NAO_APLICAVEL_CONTRATO` (ausência estrutural esperada pelo schema).
+  - `NAO_AVALIADO_FALHA_TECNICA` (falhas técnicas sem decisão válida obtida, não confundidas com ausência estrutural nem com falha de geração).
+
+Os casos `AUSENTE_INDEVIDO` e `NAO_AVALIADO_FALHA_TECNICA` não serão excluídos silenciosamente e não receberão avaliação humana fictícia de zero pontos na média de qualidade.
+
+Nos registros históricos da v1.0.0 (`avaliacao-resumos.json`), preservados de forma imutável, o marcador operacional `[RESUMO AUSENTE]` com `pontuacaoTotal: 0` foi utilizado antes desta distinção contratual; esse zero não constitui nota humana nem integra a média de qualidade dos resumos válidos.
 
 ### 7.3 Cálculo da qualidade
 
-A média de qualidade será calculada pela soma das pontuações dos resumos válidos avaliados dividida pela quantidade de resumos válidos avaliados.
+A média de qualidade é calculada exclusivamente sobre o conjunto $V$ (`PRESENTE`), com pontuação máxima de 8 pontos por resumo. Casos `PENDENTE_AVALIACAO_HUMANA` não entram na média enquanto não avaliados.
 
-A pontuação máxima será de 8 pontos.
+A ausência de avaliações humanas concluídas ($|V| = 0$) deverá ser identificada como **`não mensurado`**, nunca como `0`, `100%` artificial ou resultado satisfatório.
 
-A ausência de avaliações humanas deverá ser identificada como indicador ainda não mensurado, nunca como resultado satisfatório.
+Quando a IA produzir um resumo em uma decisão `CONCLUIR` considerada inadequada em I05, o resumo poderá permanecer avaliado quanto à qualidade redacional, registrando-se esse contexto no relatório.
 
 ## 8. Indicador I04 — Tempo de processamento
 
@@ -352,15 +392,20 @@ Uma decisão de triagem manual motivada por falha técnica deverá ser identific
 
 ### 9.4 Denominador e tratamento das falhas
 
-O denominador do I05 deverá contemplar todos os casos que possuam uma decisão de referência válida.
+**Fórmula inequívoca de I05:**
 
-No dataset inicial, a meta é avaliar os 30 casos.
+$$\text{I05 (\%)} = \frac{|\{c \in E_{I05} : \text{erroExecucao}(c) = \varnothing \land \text{erroContrato}(c) = \varnothing \land \text{decisaoObtida}(c) = \text{decisaoEsperada}(c)\}|}{|E_{I05}|} \times 100$$
 
-Falhas técnicas deverão permanecer no denominador e não poderão contar como decisões corretas.
+onde $E_{I05}$ é o conjunto de todos os casos do dataset que possuem `decisaoEsperada` válida (`CONCLUIR`, `PERGUNTAR` ou `TRIAGEM_MANUAL`).
 
-Casos com referências inválidas, ambíguas ou condicionais deverão ser identificados e corrigidos antes do cálculo definitivo.
+No dataset inicial, a meta é avaliar os 30 casos ($|E_{I05}| = 30$).
 
-A quantidade de casos excluídos por problemas na referência deverá ser apresentada separadamente, com justificativa.
+- Falhas técnicas — incluindo **falhas de execução** (`erroExecucao`: exceções lançadas e fallbacks de contingência técnica) e **violações de contrato estruturado** (`erroContrato`: como `CONCLUIR` com `categoria === null`, `analise === null` ou `resumo` vazio, `PERGUNTAR` sem `pergunta` ou com `analise`, e `TRIAGEM_MANUAL` sem `motivoTriagem` ou com `analise`/`pergunta`) — **permanecem obrigatoriamente nos denominadores de I01, I02 e I05 sempre que o caso for elegível** e **nunca contam como acertos**.
+- Saídas estruturalmente inválidas nunca podem ser contabilizadas como acertos em I01, I02 ou I05, mesmo quando o campo `decisaoObtida` coincidir com `decisaoEsperada`. Para I03, porém, uma decisão `CONCLUIR` obtida sem `erroExecucao` e sem resumo válido continua classificada como `AUSENTE_INDEVIDO` (conforme §7.2).
+- **Guarda de denominador zero:** se $|E_{I05}| = 0$ (ou $|E_{I01}| = 0$, $|E_{I02}| = 0$, ou total de execuções igual a zero), o respectivo indicador deve ser reportado como **`não mensurado`**, nunca como `0%` ou `100%` artificial.
+- Avaliadores automatizados não devem remover falhas técnicas do denominador de I05.
+- Devem ser reportados separadamente `I05_automatizado` (medido contra o dataset versionado congelado) e `I05_auditado_humano` (quando houver revisão humana posterior de divergências).
+- Casos com referências inválidas, ambíguas ou condicionais deverão ser identificados e corrigidos antes do cálculo definitivo; a quantidade de casos excluídos por problemas na referência deverá ser apresentada separadamente, com justificativa.
 
 ### 9.5 Revisão das decisões de referência
 
@@ -430,6 +475,38 @@ Os resultados reais deverão ser apresentados separadamente dos resultados contr
 
 Uma nova execução poderá produzir resultados diferentes, mesmo com o mesmo dataset, devido à natureza probabilística do modelo e a possíveis alterações do serviço externo.
 
+### 10.3 Metadados mínimos de rastreabilidade
+
+Para garantir reprodutibilidade e auditabilidade, cada artefato produzido em novas execuções deverá registrar, sem expor credenciais ou segredos:
+
+1. **Arquivo de execução (`docs/avaliacao-ia/resultados/execucao-*.json`):**
+   - `execucaoId` (identificador único da execução).
+   - `projeto`.
+   - `tipoExecucao` (`REAL` ou `MOCK`).
+   - `modelo` (nome do modelo configurado, sem chaves de API).
+   - `versaoCodigo` (commit hash curto do repositório avaliado).
+   - `versaoProtocolo` (ex.: `1.6`).
+   - `versaoDataset` e `datasetSha256` (versão e hash SHA-256 do arquivo de dataset utilizado).
+   - `executadoEm` (timestamp ISO-8601 UTC).
+   - `ambiente` (versão do Node.js).
+   - `totalFalhasExecucao` e `taxaFalhaExecucao` (`erroExecucao`).
+   - `totalViolacoesContrato` e `taxaViolacaoContrato` (`erroContrato`).
+   - `totalFalhasTecnicas` e `taxaFalhaTecnica` *(consolidado, sempre acompanhado das duas métricas separadas acima)*.
+
+2. **Avaliação humana de resumos (`avaliacao-resumos*.json`):**
+   - `versaoProtocolo`, `versaoDataset` e `execucaoId`.
+   - `avaliador` (identificador nominal único do responsável, evitando rótulos genéricos).
+   - `dataAvaliacao` (ISO-8601 completo com hora e fuso horário).
+   - `statusResumo` explícito por caso (`PRESENTE`, `PENDENTE_AVALIACAO_HUMANA`, `NAO_APLICAVEL_CONTRATO`, `AUSENTE_INDEVIDO` ou `NAO_AVALIADO_FALHA_TECNICA`).
+   - `observacoes` obrigatórias sempre que `pontuacaoTotal < 8` ou `statusResumo === 'AUSENTE_INDEVIDO'`.
+
+3. **Auditoria humana de decisões (`avaliacao-decisoes*.json`):**
+   - `avaliador`, `dataAvaliacao` (ISO-8601), `versaoProtocolo`, `versaoDataset` e `execucaoOriginal`.
+   - `origemRevisao` (`PRE_EXECUCAO` ou `POST_HOC`).
+
+4. **Política de versionamento do dataset:**
+   - Alterações em `decisaoEsperada`, `categoriaEsperada` ou `setorEsperado` alteram denominadores e exigem incremento de versão major (ex.: `1.0.0` → `2.0.0`), preservando uma cópia congelada e imutável da versão anterior (`dataset-avaliacao.v1.0.0.json`).
+
 ## 11. Critérios iniciais de aprovação
 
 Os critérios abaixo são metas iniciais de referência para homologação, não garantias de desempenho em produção.
@@ -438,11 +515,11 @@ Os critérios abaixo são metas iniciais de referência para homologação, não
 |---|---:|
 | I01 — Precisão da classificação | ≥ 90% |
 | I02 — Precisão do encaminhamento | ≥ 90% |
-| I03 — Qualidade média dos resumos | ≥ 6,5 de 8 |
+| I03 — Qualidade média dos resumos (`PRESENTE`) | ≥ 6,5 de 8 |
 | I04 — Tempo de processamento | Monitoramento inicial, sem limite definido |
-| I05 — Precisão da decisão de investigação | A definir após revisão das referências |
+| I05 — Precisão da decisão de investigação | A definir após a primeira execução válida sobre o dataset v2.0.0 |
 
-A meta de I05 não será estabelecida antes da revisão das decisões esperadas do dataset e da análise de sua adequação.
+A meta de I05 será definida formalmente somente após a consolidação do dataset v2.0.0 (sem referências condicionais) e a conclusão da primeira execução válida sobre essa versão.
 
 ### 11.1 Condições complementares
 
@@ -462,9 +539,9 @@ Para considerar a avaliação completa:
 - Os casos sem resultado válido deverão permanecer identificados.
 - A execução deverá ser reproduzível dentro das limitações do modelo externo.
 
-### 11.2 Resultados inconclusivos
+### 11.2 Resultados inconclusivos e guardas de denominador zero
 
-Quando não houver observações suficientes para calcular um indicador, ele deverá ser apresentado como não mensurado.
+Quando o denominador de qualquer indicador ($|E_{I01}|$, $|E_{I02}|$, $|V|$, $|E_{\text{res}}|$, $|E_{I05}|$ ou total de execuções) for igual a zero, ou não houver observações suficientes para cálculo, o indicador deverá ser apresentado como **`não mensurado`**, nunca como `0`, `0%`, `NaN` ou `100%` artificial.
 
 Quando houver falhas de execução, ausência de avaliações humanas ou inconsistências no dataset, essas limitações deverão ser explicitadas.
 
@@ -484,12 +561,25 @@ Nenhum resultado desta avaliação deverá alterar automaticamente o comportamen
 
 ## 13. Evolução do protocolo
 
-A versão 1.4 mantém os indicadores I01 a I04 e acrescenta o I05, formalizando a avaliação independente da precisão da decisão de investigação.
+### Versão 1.4
+A versão 1.4 manteve os indicadores I01 a I04 e acrescentou o I05, formalizando a avaliação independente da precisão da decisão de investigação após a primeira execução real. Os resultados da primeira execução permanecem preservados como registro histórico imutável.
 
-A revisão foi motivada pela primeira execução real, que demonstrou a necessidade de distinguir a correção da categoria identificada da adequação da decisão entre CONCLUIR, PERGUNTAR e TRIAGEM_MANUAL.
+### Versão 1.5
+A versão 1.5 consolidou o alinhamento metodológico definido nas Missões 4.1 e 4.2.1:
 
-As referências do dataset deverão ser revisadas antes do cálculo definitivo de I05.
+- Manteve integralmente o contrato vigente em `InvestigationDecisionSchema` (`CONCLUIR` exige resumo; `PERGUNTAR` e `TRIAGEM_MANUAL` proíbem análise/resumo).
+- Formalizou a distinção entre presença, ausência estrutural e falha de geração de resumos.
+- Explicitou a fórmula inequívoca de I05 mantendo obrigatoriamente falhas técnicas no denominador.
+- Definiu o conjunto mínimo de metadados de rastreabilidade para execuções, avaliações humanas e versionamento imutável do dataset.
+- Registrou que a meta formal de I05 será estabelecida após a primeira execução válida sobre o dataset v2.0.0.
 
-Os resultados da primeira execução deverão ser preservados como registro histórico, sem sobrescrita ou alteração retroativa.
+### Versão 1.6
+A versão 1.6 incorpora os achados da auditoria da Missão 4.2.3, sem alterar código, dataset ou registros históricos:
+
+- Formaliza para I03 os quatro estados mutuamente exclusivos de decisão obtida (`PRESENTE`, `PENDENTE_AVALIACAO_HUMANA`, `NAO_APLICAVEL_CONTRATO` e `AUSENTE_INDEVIDO`) e a identificação separada de falhas técnicas sem decisão obtida (`NAO_AVALIADO_FALHA_TECNICA`).
+- Garante que `PENDENTE_AVALIACAO_HUMANA` permaneça fora da média I03 até a conclusão da avaliação humana, integrando o denominador de decisões `CONCLUIR` obtidas ($E_{\text{res}}$).
+- Explicita guardas de denominador zero em todos os indicadores (`não mensurado`, nunca `0` ou `100%` artificial).
+- Espelha em §6.2 e §9.4 as regras de integridade de contrato: `CONCLUIR` com `categoria === null` e demais saídas estruturalmente inválidas são falhas técnicas, nunca contam como acertos e permanecem nos denominadores de I01, I02 e I05 quando o caso é elegível.
+- Refinamento da Missão 4.2.4.1: elimina a ambiguidade entre `AUSENTE_INDEVIDO` e `NAO_AVALIADO_FALHA_TECNICA` distinguindo `erroExecucao` (falha de execução sem decisão utilizável → `NAO_AVALIADO_FALHA_TECNICA` em I03) de `erroContrato` em decisão `CONCLUIR` obtida sem resumo válido (`AUSENTE_INDEVIDO` em I03 e inválida/não acerto em I01, I02 e I05), separa conceitualmente a taxa de falha de execução (`taxaFalhaExecucao`) da taxa de violação de contrato (`taxaViolacaoContrato`) e preserva o cômputo real da taxa de falha de geração.
 
 A implementação deverá respeitar integralmente os critérios definidos neste protocolo.

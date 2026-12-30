@@ -2,7 +2,7 @@
 
 **Projeto:** Suporte IA
 
-**Versão do relatório:** 1.0.0
+**Versão do relatório:** 1.0.1 *(inclui errata metodológica de 29/12/2026 na seção 15; resultados originais de 27/12/2026 preservados integralmente)*
 
 **Data da avaliação:** 27/12/2026
 
@@ -10,7 +10,7 @@
 
 **Execução real:** `execucao-2026-12-27T22-34-03-735Z`
 
-**Status:** Avaliação da primeira versão concluída
+**Status:** Avaliação da primeira versão concluída *(com errata metodológica v1.0.1 — ver seção 15)*
 
 ---
 
@@ -355,3 +355,39 @@ Os resultados deste relatório são fundamentados nos seguintes documentos:
 Os registros originais da execução foram preservados.
 
 **Este relatório documenta a avaliação da primeira versão do agente e não altera automaticamente o comportamento da aplicação.**
+
+---
+
+## 15. Errata metodológica (v1.0.1 — 29/12/2026)
+
+Esta errata registra esclarecimentos identificados nas auditorias das Missões 4.1 e 4.2.1 e alinhados ao **Protocolo de Avaliação v1.5**. **Nenhum resultado da execução de 27/12/2026, nenhuma nota humana de `avaliacao-resumos.json` e nenhum registro de `avaliacao-decisoes.json` foi modificado.**
+
+### 15.1 Reinterpretação dos 8 casos sem resumo (I03)
+
+As seções 2, 6.2 e 10.2 deste relatório registraram originalmente **8/30 (26,67%)** como "falha de geração de resumos". A auditoria do contrato de saída (`src/ai/schemas/investigation-decision.schema.ts`) demonstrou que:
+
+- `InvestigationDecisionSchema` **exige** `analise` (e `resumo`) apenas quando `decisao === 'CONCLUIR'`.
+- `InvestigationDecisionSchema` **proíbe** `analise` (`analise: null`) quando `decisao` é `PERGUNTAR` ou `TRIAGEM_MANUAL`.
+- Os 8 casos sem resumo na execução de 27/12/2026 (`PAG-003`, `CAN-002`, `CAN-004`, `PRO-003`, `PRO-004`, `OUT-001`, `OUT-003`, `OUT-005`) correspondem exatamente às **7 decisões `PERGUNTAR` e 1 decisão `TRIAGEM_MANUAL`**.
+
+Consequentemente, sob a taxonomia do Protocolo v1.5:
+
+| Estado de I03 | Contagem na execução de 27/12/2026 | Interpretação |
+|---|---:|---|
+| `PRESENTE` | 22 | Média preservada: **7,77/8** (`171/176 = 97,16%`). Observa-se que 7 desses 22 resumos vieram de decisões `CONCLUIR` classificadas como inadequadas em I05 (`ENT-002`, `ENT-005`, `PAG-002`, `PAG-005`, `TRD-002`, `TRD-004`, `PRO-002`). |
+| `NAO_APLICAVEL_CONTRATO` | 8 | Ausência estrutural esperada pelo schema (`7 PERGUNTAR + 1 TRIAGEM_MANUAL`); não representa falha aleatória de geração do modelo. |
+| `AUSENTE_INDEVIDO` | 0 | Taxa real de falha de geração sobre `decisaoObtida === 'CONCLUIR'`: **0/22 (0%)**. |
+
+Esclarece-se também que o texto *"sem exclusão do cálculo"* presente no arquivo imutável `avaliacao-resumos.json` refere-se à manutenção dos 30 registros para rastreabilidade; a média de qualidade de **7,77/8** foi e permanece calculada exclusivamente sobre os 22 resumos válidos presentes.
+
+### 15.2 Esclarecimentos sobre I05, referências revisadas e código avaliador
+
+- **Preservação dos resultados históricos de I05:** permanecem inalterados o resultado bruto (`18/30 = 60,00%`) e o resultado pós-auditoria humana (`23/30 = 76,67%`).
+- **Divergência no código avaliador:** a auditoria identificou que `scripts/avaliacao-ia/evaluator.ts` exclui falhas técnicas de `totalDecisoesValidas`, divergindo do Protocolo v1.4/v1.5 (§9.4). Como a execução real de 27/12/2026 teve **0 falhas técnicas**, os números históricos deste relatório não foram afetados, mas o avaliador deverá ser corrigido antes da execução v2.0.0.
+- **Registro adicional em `TRD-004` e efeito em I01/I02:** além dos 5 casos marcados como `REFERENCIA_REVISADA` (`ENT-004`, `PAG-003`, `CAN-004`, `PRO-003`, `PRO-004`), o caso `TRD-004` teve `decisaoRevisada` alterada de `TRIAGEM_MANUAL` para `PERGUNTAR` em `avaliacao-decisoes.json` (permanecendo como `DECISAO_INADEQUADA`, pois a IA respondeu `CONCLUIR`). Na execução v1, `PRO-003` foi o único erro nos denominadores de I01 (`14/15`) e I02 (`12/13`).
+- **Meta formal de I05:** conforme o Protocolo v1.5 (§11), a meta de I05 será definida somente após a primeira execução válida sobre o dataset v2.0.0 (sem referências condicionais).
+
+### 15.3 Histórico de versões do relatório
+
+- **1.0.0 (27/12/2026):** consolidação original da primeira execução real e das avaliações humanas.
+- **1.0.1 (29/12/2026):** adição desta errata metodológica (seção 15) alinhada ao Protocolo v1.5, sem alteração retroativa de resultados ou notas.
