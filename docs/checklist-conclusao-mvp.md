@@ -338,10 +338,10 @@ A aprovação para produção não foi concedida. As evoluções operacionais id
 | **4.2.3** | Auditoria do Dataset v2.0.0 e do Avaliador I05 | `CONCLUIDA` | Pareceres de `software-architect` e `suporte-ia-engineer`; decisões de `ENT-004`, `PRO-001` e `TRIAGEM_MANUAL` pré-limite aprovadas |
 | **4.2.4** | Atualização metodológica para Protocolo v1.6 e Skill | `CONCLUIDA` | Consolidada e refinada pela MISSÃO 4.2.4.1 |
 | **4.2.4.1** | Correção da classificação I03, separação de taxas e confirmação final de `NAO_APLICAVEL_CONTRATO` | `CONCLUIDA` | **Aprovação formal concedida pelo usuário em 30/12/2026** (`AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`) |
-| **4.2.5** *(Etapa 2)* | Congelamento v1.0.0 e criação do Dataset v2.0.0 | `BLOQUEADA` | Aguarda autorização explícita e separada do usuário para execução |
-| **4.2.6** *(Etapa 3)* | Contratos (`types.ts`) e validador pré-execução de dataset | `PLANEJADA` | Depende de 4.2.5 `CONCLUIDA` + autorização explícita |
-| **4.2.7** *(Etapa 4)* | Correção do Avaliador I05, `erroExecucao`/`erroContrato` e testes | `PLANEJADA` | Depende de 4.2.6 `CONCLUIDA` + autorização explícita |
-| **4.2.8** *(Etapa 5)* | Adequação de I03 (4+1 estados) e rastreabilidade §10.3 no `runner.ts` | `PLANEJADA` | Depende de 4.2.7 `CONCLUIDA` + autorização explícita |
+| **4.2.5** *(Etapa 2)* | Congelamento v1.0.0 e criação do Dataset v2.0.0 | `CONCLUIDA` | **Aprovação formal concedida pelo usuário em 30/12/2026** (`AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`) |
+| **4.2.6** *(Etapa 3)* | Contratos (`types.ts`) e validador pré-execução de dataset | `CONCLUIDA` | **Aprovação formal concedida pelo usuário em 30/12/2026** (`AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`; parecer `software-architect`: `APROVADA`) |
+| **4.2.7** *(Etapa 4)* | Correção do Avaliador I05, `erroExecucao`/`erroContrato` e testes | `CONCLUIDA` | **Aprovação formal concedida pelo usuário em 31/12/2026** (`AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`; parecer `software-architect`: `APROVADA`) |
+| **4.2.8** *(Etapa 5)* | Adequação de I03 (4+1 estados) e rastreabilidade §10.3 no `runner.ts` | `PLANEJADA` | Dependência `4.2.7 CONCLUIDA` satisfeita; aguarda aprovação do planejamento e autorização explícita de execução |
 | **4.2.9** *(Etapa 6)* | Execução real v2.0.0 (OpenAI), avaliação humana e meta formal de I05 | `PLANEJADA` | Depende de 4.2.5–4.2.8 `CONCLUIDA` + autorização explícita de chamadas à OpenAI |
 
 ### 11.2 Registro formal de conclusão — MISSÃO 4.2.4.1
@@ -360,3 +360,76 @@ A aprovação para produção não foi concedida. As evoluções operacionais id
   - Escopo respeitado: nenhuma alteração em código, testes, dataset (`dataset-avaliacao.json`) ou registros históricos de 27/12/2026 (`execucao-2026-12-27T22-34-03-735Z.json`, `avaliacao-resumos.json`, `avaliacao-decisoes.json`).
   - Governança: nenhuma chamada externa à OpenAI ou Telegram, nenhuma leitura de `.env` e nenhuma operação Git executada.
 - **Restrição de continuidade:** esta aprovação encerra formalmente a **MISSÃO 4.2.4.1** e **não** autoriza implementação técnica. A **MISSÃO 4.2.5 (Etapa 2)** permanece **`BLOQUEADA`** até autorização explícita e separada do usuário.
+
+### 11.3 Registro de execução e validação — MISSÃO 4.2.5 (Etapas 4.2.5.1 a 4.2.5.6)
+
+- **Missão:** `4.2.5` — Congelamento da baseline `v1.0.0` e construção do Dataset de Avaliação `v2.0.0`.
+- **Estado atual:** `CONCLUIDA` *(aprovação formal concedida pelo usuário em **30/12/2026**; transição `AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`)*.
+- **Subetapas executadas e evidências registradas (30/12/2026):**
+  - **4.2.5.1 (Preparação e proteção da baseline):** fotografia inicial do Git (`M src/main.ts`, `?? test/app.e2e-spec.ts.pre-ai-model.bak`, staging vazio), hash SHA-256 inicial do dataset `v1.0.0` e manifesto explícito de `93` arquivos monitorados (`TOTAL_ERROS = 0`).
+  - **4.2.5.2 (Auditoria metodológica):** análise independente (`software-architect`) dos 7 casos pendentes (`PAG-003`, `CAN-004`, `PRO-003`, `PRO-004`, `TRD-004`, `PRO-005`, `TRD-003`) à luz do Protocolo v1.6.
+  - **4.2.5.3 (Congelamento da baseline `v1.0.0`):** cópia bit-a-bit `docs/avaliacao-ia/dataset-avaliacao.v1.0.0.json` com três hashes idênticos (`original_inicial === original_posterior === copia_v1_0_0`).
+  - **4.2.5.4 (Construção do Dataset `v2.0.0`):** atualização de `docs/avaliacao-ia/dataset-avaliacao.json` para `"versao": "2.0.0"` (`30` casos, `5`/categoria, `criteriosResumo: []` em não-`CONCLUIR`, `rubricaResumo.regraFalha` alinhada ao Protocolo v1.6) e criação de `docs/avaliacao-ia/CHANGELOG-dataset.md`.
+  - **4.2.5.5 (Auditoria independente do Dataset `v2.0.0`):** parecer **`APROVADA_COM_RESSALVAS`** (`software-architect`), identificando apenas duas ressalvas de gravidade BAIXA (`R1` em `PRO-001` e `R2` em `rubricaResumo.regraFalha`).
+  - **4.2.5.5-A (Correção das ressalvas R1 e R2):** remoção da expressão artificial `"modelo ficticio"` em `PRO-001` (preservando `"X200 Bluetooth"` e `CONCLUIR`) e explicitação da guarda `'não mensurado'` também para a taxa de falha de geração em `rubricaResumo.regraFalha`; `CHANGELOG-dataset.md` atualizado preservando o hash pré-correção `66D3D96A6A16661A2DD05E054693CCBF8931A447ECC67F3960387B1B8626FCC8`.
+  - **4.2.5.5-B (Auditoria complementar R1 e R2):** parecer **`APROVADA`** (`software-architect`), sem divergências ou ressalvas remanescentes.
+  - **4.2.5.6 (Validação técnica final):** parecer **`APROVADA`**, com integridade SHA-256 confirmada (`3/3 MATCH=True`), validação estrutural completa e suíte `npx vitest run scripts/avaliacao-ia/` aprovada (**`3` arquivos, `32/32` testes aprovados, `0` falhos**).
+- **Decisões metodológicas aplicadas (`v2.0.0`):**
+  - Da **4.2.3:** `ENT-004 → PERGUNTAR`; `PRO-001` com modelo explícito `"X200 Bluetooth"` mantendo `CONCLUIR / PRODUTO / SUPORTE_PRODUTOS`; preservação de contradição irresolvível antes do limite de 3 perguntas (`CAN-004`).
+  - Da **4.2.5.2:** `PAG-003 → PERGUNTAR`; `CAN-004 → TRIAGEM_MANUAL` (Alt. A1, contradição persistente explícita); `PRO-003 → PERGUNTAR` (Alt. A, modelo do teclado); `PRO-004 → PERGUNTAR` (Alt. A, sem condicionalidade); `TRD-004 → PERGUNTAR` (Alt. A, sem condicionalidade); `PRO-005` e `TRD-003` mantendo `CONCLUIR` com justificativas reforçadas.
+- **Distribuição e denominadores elegíveis confirmados (`v2.0.0`, Protocolo v1.6):**
+  - `14 CONCLUIR`, `12 PERGUNTAR`, `4 TRIAGEM_MANUAL` (`30` casos, `5`/categoria, `30` IDs únicos).
+  - **`I01 = 14`**, **`I02 = 12`** (`18` excluídos: `2 TRIAGEM_MANUAL` + `16 null`), **`I05 = 30`**.
+- **Hashes SHA-256 finais verificados:**
+  - `docs/avaliacao-ia/dataset-avaliacao.v1.0.0.json`: `380938FC5CAC88F4B266FC695061A4BE4E4FB9F65ECD9059724273D69B94A58C`
+  - `docs/avaliacao-ia/dataset-avaliacao.json` (`v2.0.0`): `5DF71B4C75D2791335D4AEE61AC45A92EF91DCEE7EB42D5FD9CF7F8A25BA0385`
+  - `docs/avaliacao-ia/CHANGELOG-dataset.md`: `FBAA35E22AF5A7B4CE58DF12C9ED1B267441089B32F2439D92F78F85E2A91C26`
+- **Nota de rastreabilidade do baseline `v1.0.0` (auditoria complementar em 31/12/2026):**
+  - `380938FC5CAC88F4B266FC695061A4BE4E4FB9F65ECD9059724273D69B94A58C`: arquivo original em working copy Windows, CRLF, `32.317` bytes.
+  - `775BE00EC0378A08AC247A03A79231B00F00179F966076BC5EA4FE217E28AA10`: blob de origem no commit `92bde91`, LF.
+  - `BE71F9717945BF288FC94533137E771C21AFBCEB2175F3274DE5E896520B8A28`: baseline `v1.0.0` efetivamente congelado no commit `0856b68`, LF.
+  - `C078493EDB2935549575428559722714AF58B0B7F3D1642A63DA6E210DE429C7`: arquivo atual em disco.
+  - **Conclusão:** as comparações realizadas identificaram igualdade semântica integral dos quatro JSONs. As diferenças de hash decorrem exclusivamente de representação de fim de linha e da remoção de uma quebra de linha em branco final. O hash `380938FC...` representa a versão original em disco, não os bytes exatos do baseline congelado em `0856b68`.
+- **Ressalva explícita de escopo:** a base de avaliação (`Dataset v2.0.0`) foi construída e validada tecnicamente, mas **a qualidade do modelo de IA ainda não foi mensurada** com esta versão do dataset (nenhuma chamada real à OpenAI foi executada).
+- **Pendências futuras registradas:**
+  - Alinhamento de `scripts/avaliacao-ia/evaluator.ts` ao Protocolo v1.6 (correção do denominador de I05 para incluir `erroExecucao`, validação estrutural de contrato `erroContrato`, separação `taxaFalhaExecucao`/`taxaViolacaoContrato` e testes correspondentes) — previsto para as missões posteriores (`4.2.6–4.2.8`).
+  - Execução real controlada com a OpenAI sobre a `v2.0.0`, avaliação humana dos resumos e definição da meta formal de I05 (`4.2.9`, mediante autorização explícita).
+  - Aprovação para produção (**NÃO CONCEDIDA**).
+
+### 11.4 Registro formal de conclusão — MISSÃO 4.2.6 (Etapa 3)
+
+- **Missão:** `4.2.6` — Contratos (`types.ts`), constantes compartilhadas de fallback e validador pré-execução de dataset.
+- **Decisão formal do usuário:** `APROVADA` em **30/12/2026** (`AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`).
+- **Escopo entregue (5 arquivos):**
+  - `src/ai/constants/investigation-fallback.constants.ts` (criado — 5 literais exatos de `motivoTriagem`; `TECHNICAL_FALLBACK_REASONS` contendo exclusivamente os 2 fallbacks técnicos).
+  - `src/ai/investigation.service.ts` (modificado — substituição dos 5 literais pelas constantes, sem alteração de lógica).
+  - `scripts/avaliacao-ia/types.ts` (modificado — adições retrocompatíveis: `I03SummaryStatus`, `MeasuredMetric`, `ExecutionMetadata` §10.3 e campos opcionais de erro/taxas).
+  - `scripts/avaliacao-ia/dataset-validator.ts` (criado — validação pura de enums, unicidade de `id` sem duplicar `eligibility`, mapeamento determinístico `categoriaEsperada ↔ setorEsperado`, consistência condicional I01/I02/I05/`PERGUNTAR`/`CONCLUIR`/`TRIAGEM_MANUAL` e separação `ERRO_DE_DADOS`).
+  - `scripts/avaliacao-ia/dataset-validator.spec.ts` (criado — `11` testes, incluindo aprovação real do `dataset-avaliacao.json` v2.0.0: `14/12/18/30`).
+- **Validações executadas:**
+  - `npx vitest run src/ai/`: **4 arquivos, 31/31 testes aprovados**.
+  - `npx vitest run scripts/avaliacao-ia/`: **4 arquivos, 43/43 testes aprovados** (após Opção A).
+  - `npx tsc --noEmit`: **0 erros**.
+  - `npm run lint` (`oxlint --type-aware src/ test/`): **0 warnings e 0 erros** (57 arquivos).
+- **Auditoria independente (`software-architect`, READ-ONLY):** parecer inicial `APROVADA_COM_RESSALVAS` (2 achados `[MÉDIO]` e itens `[BAIXO]`), seguido de correção pontual autorizada (**Opção A**) e rechecagem final com parecer **`APROVADA`**.
+- **Ressalva menor não bloqueante preservada:** manter futuramente um teste dedicado para `DECISAO_ESPERADA_INVALIDA` em `scripts/avaliacao-ia/dataset-validator.spec.ts`.
+- **Restrição de continuidade:** esta aprovação **não** inicia a **MISSÃO 4.2.7**, que permanece `PLANEJADA` aguardando aprovação do planejamento e autorização explícita de execução.
+
+### 11.5 Registro formal de conclusão — MISSÃO 4.2.7 (Etapa 4)
+
+- **Missão:** `4.2.7` — Correção do Avaliador `I05`, separação `erroExecucao`/`erroContrato` e testes.
+- **Decisão formal do usuário:** `APROVADA` em **31/12/2026** (`AGUARDANDO_APROVACAO_FINAL` → `CONCLUIDA`).
+- **Escopo entregue (3 arquivos):**
+  - `scripts/avaliacao-ia/types.ts` (`totalDecisoesElegiveis?: number` retrocompatível em `EvaluationResult`).
+  - `scripts/avaliacao-ia/evaluator.ts` (reúso de `TECHNICAL_FALLBACK_REASONS`, `InvestigationDecisionSchema` e conjuntos de `dataset-validator.ts`; classificação mutuamente exclusiva `erroExecucao` vs. `erroContrato`; exceções em `investigate()` gerando observação rastreável vinculada ao `caso.id` e mantida nos denominadores elegíveis; campo legado `erro` não lido internamente; guardas `'não mensurado'` para denominador zero).
+  - `scripts/avaliacao-ia/evaluator.spec.ts` (`19` testes cobrindo os 4 legados atualizados, fallbacks técnicos, guardrails legítimos, `CONCLUIR` sem categoria, violações estruturais, lote misto sem dupla contagem, dataset vazio e enums inválidos).
+- **Validações executadas:**
+  - `npx vitest run scripts/avaliacao-ia/`: **4 arquivos, 49/49 testes aprovados**.
+  - `npx vitest run src/ai/`: **4 arquivos, 31/31 testes aprovados**.
+  - `npx tsc --noEmit`: **0 erros**.
+  - `npm run lint` (`oxlint --type-aware src/ test/`): **0 warnings e 0 erros** (57 arquivos).
+- **Auditoria independente (`software-architect`, READ-ONLY):** parecer final **`APROVADA`** (0 `[CRÍTICO]`, 0 `[ALTO]`, 0 `[MÉDIO]`, 2 notas `[BAIXO]` não bloqueantes).
+- **Notas `[BAIXO]` não bloqueantes preservadas (melhorias futuras, sem correção nesta missão):**
+  1. Retorno `null`/`undefined` ou `decisao` fora de `DECISOES_VALIDAS` em mocks customizados (`evaluator.ts:L109-L144`) — avaliar tratamento defensivo na MISSÃO 4.2.8 para não confundir com `NAO_APLICAVEL_CONTRATO` em `I03`.
+  2. Asserções explícitas `classificacoesCorretas === 0` e `encaminhamentosCorretos === 0` no teste das 6 violações estruturais (`C-RESUMO`, `evaluator.spec.ts:L698-L707`).
+- **Restrição de continuidade:** esta aprovação **não** inicia a **MISSÃO 4.2.8**, que permanece `PLANEJADA` aguardando nova autorização do proprietário.

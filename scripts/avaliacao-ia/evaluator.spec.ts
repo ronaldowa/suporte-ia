@@ -1,6 +1,13 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
+import {
+  MOTIVO_FALLBACK_CATEGORIA_INVALIDA,
+  MOTIVO_FALLBACK_ERRO_EXECUCAO,
+  MOTIVO_TRIAGEM_CONTAGEM_INVALIDA,
+  MOTIVO_TRIAGEM_LIMITE_PERGUNTAS,
+  MOTIVO_TRIAGEM_PERGUNTA_REPETIDA,
+} from '../../src/ai/constants/investigation-fallback.constants.js';
 import type { TicketCategory } from '../../src/ai/interfaces/ai-analysis.interface.js';
 import type { InvestigationDecision } from '../../src/ai/interfaces/investigation-decision.interface.js';
 import { RoutingService } from '../../src/routing/routing.service.js';
@@ -240,9 +247,18 @@ describe('evaluateDataset', () => {
 
     expect(resultado.totalCasos).toBe(2);
     expect(resultado.totalDecisoesValidas).toBe(1);
+    expect(resultado.totalDecisoesElegiveis).toBe(2);
     expect(resultado.observacoes).toHaveLength(2);
+    expect(resultado.observacoes[0].erroExecucao).toBe('Falha simulada');
+    expect(resultado.observacoes[0].erroContrato).toBeUndefined();
+    expect(resultado.observacoes[0].motivoTriagemObtido).toBeNull();
     expect(resultado.observacoes[0].erro).toBe('Falha simulada');
+    expect(resultado.observacoes[1].erroExecucao).toBeUndefined();
+    expect(resultado.observacoes[1].erroContrato).toBeUndefined();
     expect(resultado.observacoes[1].erro).toBeUndefined();
+    expect(resultado.totalFalhasExecucao).toBe(1);
+    expect(resultado.totalViolacoesContrato).toBe(0);
+    expect(resultado.totalFalhasTecnicas).toBe(1);
     expect(resultado.decisoesCorretas).toBe(1);
   });
 
@@ -262,12 +278,18 @@ describe('evaluateDataset', () => {
     const resultado = await evaluateDataset(dataset, investigar);
 
     expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.totalDecisoesElegiveis).toBe(1);
     expect(resultado.decisoesCorretas).toBe(0);
+    expect(resultado.totalFalhasExecucao).toBe(1);
+    expect(resultado.totalViolacoesContrato).toBe(0);
+    expect(resultado.totalFalhasTecnicas).toBe(1);
 
     expect(resultado.observacoes[0].decisaoObtida).toBe(
       'TRIAGEM_MANUAL',
     );
-
+    expect(resultado.observacoes[0].motivoTriagemObtido).toBeNull();
+    expect(resultado.observacoes[0].erroExecucao).toBe('Falha simulada');
+    expect(resultado.observacoes[0].erroContrato).toBeUndefined();
     expect(resultado.observacoes[0].erro).toBe('Falha simulada');
   });
 
@@ -288,6 +310,7 @@ describe('evaluateDataset', () => {
 
     expect(resultado.totalCasos).toBe(1);
     expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.totalDecisoesElegiveis).toBe(1);
     expect(resultado.totalClassificacoesValidas).toBe(1);
     expect(resultado.totalEncaminhamentosValidos).toBe(1);
     expect(resultado.totalCasosExcluidosEncaminhamento).toBe(0);
@@ -296,6 +319,8 @@ describe('evaluateDataset', () => {
     expect(resultado.classificacoesCorretas).toBe(0);
     expect(resultado.encaminhamentosCorretos).toBe(0);
 
+    expect(resultado.observacoes[0].erroExecucao).toBe('Falha simulada');
+    expect(resultado.observacoes[0].erroContrato).toBeUndefined();
     expect(resultado.observacoes[0].erro).toBe('Falha simulada');
   });
 
@@ -320,6 +345,7 @@ describe('evaluateDataset', () => {
     const resultado = await evaluateDataset(dataset, investigar);
 
     expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.totalDecisoesElegiveis).toBe(1);
     expect(resultado.decisoesCorretas).toBe(0);
 
     expect(resultado.totalClassificacoesValidas).toBe(1);
@@ -328,14 +354,22 @@ describe('evaluateDataset', () => {
     expect(resultado.totalEncaminhamentosValidos).toBe(1);
     expect(resultado.encaminhamentosCorretos).toBe(0);
 
+    expect(resultado.totalFalhasExecucao).toBe(1);
+    expect(resultado.totalViolacoesContrato).toBe(0);
+    expect(resultado.totalFalhasTecnicas).toBe(1);
+
     expect(resultado.observacoes[0].decisaoObtida).toBe(
       'TRIAGEM_MANUAL',
     );
     expect(resultado.observacoes[0].motivoTriagemObtido).toBe(
-      'Não foi possível concluir a investigação automaticamente.',
+      MOTIVO_FALLBACK_ERRO_EXECUCAO,
     );
+    expect(resultado.observacoes[0].erroExecucao).toBe(
+      MOTIVO_FALLBACK_ERRO_EXECUCAO,
+    );
+    expect(resultado.observacoes[0].erroContrato).toBeUndefined();
     expect(resultado.observacoes[0].erro).toBe(
-      'Não foi possível concluir a investigação automaticamente.',
+      MOTIVO_FALLBACK_ERRO_EXECUCAO,
     );
   });
 
@@ -453,13 +487,290 @@ describe('evaluateDataset', () => {
 
     expect(resultado.totalCasos).toBe(0);
     expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.totalDecisoesElegiveis).toBe(0);
     expect(resultado.totalClassificacoesValidas).toBe(0);
     expect(resultado.totalEncaminhamentosValidos).toBe(0);
     expect(resultado.totalCasosExcluidosEncaminhamento).toBe(0);
+    expect(resultado.totalFalhasExecucao).toBe(0);
+    expect(resultado.taxaFalhaExecucao).toBe('não mensurado');
+    expect(resultado.totalViolacoesContrato).toBe(0);
+    expect(resultado.taxaViolacaoContrato).toBe('não mensurado');
+    expect(resultado.totalFalhasTecnicas).toBe(0);
+    expect(resultado.taxaFalhaTecnica).toBe('não mensurado');
     expect(resultado.tempoMedioMs).toBe(0);
     expect(resultado.tempoMedianoMs).toBe(0);
     expect(resultado.tempoMinimoMs).toBe(0);
     expect(resultado.tempoMaximoMs).toBe(0);
     expect(investigar).not.toHaveBeenCalled();
+  });
+
+  it('deve classificar MOTIVO_FALLBACK_CATEGORIA_INVALIDA como erroExecucao', async () => {
+    const dataset = criarDataset([criarCaso()]);
+    const investigar = vi.fn().mockResolvedValue({
+      decisao: 'TRIAGEM_MANUAL',
+      analise: null,
+      pergunta: null,
+      informacoesFaltantes: [],
+      motivoTriagem: MOTIVO_FALLBACK_CATEGORIA_INVALIDA,
+    });
+
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalDecisoesElegiveis).toBe(1);
+    expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.decisoesCorretas).toBe(0);
+    expect(resultado.totalFalhasExecucao).toBe(1);
+    expect(resultado.totalViolacoesContrato).toBe(0);
+    expect(resultado.observacoes[0].erroExecucao).toBe(
+      MOTIVO_FALLBACK_CATEGORIA_INVALIDA,
+    );
+    expect(resultado.observacoes[0].erroContrato).toBeUndefined();
+  });
+
+  it('não deve classificar motivos de guardrail/triagem legítima como erroExecucao ou erroContrato', async () => {
+    const motivos = [
+      MOTIVO_TRIAGEM_CONTAGEM_INVALIDA,
+      MOTIVO_TRIAGEM_LIMITE_PERGUNTAS,
+      MOTIVO_TRIAGEM_PERGUNTA_REPETIDA,
+    ];
+    const dataset = criarDataset(
+      motivos.map((_, index) =>
+        criarCaso({
+          id: `TRI-00${index + 1}`,
+          decisaoEsperada: 'TRIAGEM_MANUAL',
+          categoriaEsperada: null,
+          setorEsperado: null,
+        }),
+      ),
+    );
+    const investigar = vi.fn().mockImplementation(async () => {
+      const idx = investigar.mock.calls.length - 1;
+      return {
+        decisao: 'TRIAGEM_MANUAL',
+        analise: null,
+        pergunta: null,
+        informacoesFaltantes: [],
+        motivoTriagem: motivos[idx],
+      };
+    });
+
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalDecisoesElegiveis).toBe(3);
+    expect(resultado.totalDecisoesValidas).toBe(3);
+    expect(resultado.decisoesCorretas).toBe(3);
+    expect(resultado.totalFalhasExecucao).toBe(0);
+    expect(resultado.totalViolacoesContrato).toBe(0);
+    expect(resultado.totalFalhasTecnicas).toBe(0);
+    expect(resultado.taxaFalhaExecucao).toBe(0);
+    expect(resultado.taxaViolacaoContrato).toBe(0);
+    expect(resultado.taxaFalhaTecnica).toBe(0);
+  });
+
+  it('deve classificar CONCLUIR com categoria null como erroContrato sem erroExecucao', async () => {
+    const dataset = criarDataset([criarCaso()]);
+    const investigar = vi.fn().mockResolvedValue({
+      decisao: 'CONCLUIR',
+      analise: {
+        categoria: null,
+        confianca: 0.5,
+        justificativa: 'Sem categoria.',
+        resumo: 'Resumo preenchido.',
+      },
+      pergunta: null,
+      informacoesFaltantes: [],
+      motivoTriagem: null,
+    });
+
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalDecisoesElegiveis).toBe(1);
+    expect(resultado.totalClassificacoesValidas).toBe(1);
+    expect(resultado.totalEncaminhamentosValidos).toBe(1);
+    expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.decisoesCorretas).toBe(0);
+    expect(resultado.classificacoesCorretas).toBe(0);
+    expect(resultado.encaminhamentosCorretos).toBe(0);
+    expect(resultado.totalFalhasExecucao).toBe(0);
+    expect(resultado.totalViolacoesContrato).toBe(1);
+    expect(resultado.totalFalhasTecnicas).toBe(1);
+    expect(resultado.observacoes[0].erroExecucao).toBeUndefined();
+    expect(resultado.observacoes[0].erroContrato).toBeDefined();
+    expect(resultado.observacoes[0].setorObtido).toBeNull();
+  });
+
+  it('deve classificar violações estruturais de CONCLUIR, PERGUNTAR e TRIAGEM_MANUAL como erroContrato', async () => {
+    const dataset = criarDataset([
+      criarCaso({ id: 'C-RESUMO', decisaoEsperada: 'CONCLUIR' }),
+      criarCaso({ id: 'C-NULL', decisaoEsperada: 'CONCLUIR' }),
+      criarCaso({
+        id: 'P-SEM',
+        decisaoEsperada: 'PERGUNTAR',
+        categoriaEsperada: null,
+        setorEsperado: null,
+      }),
+      criarCaso({
+        id: 'P-ANALISE',
+        decisaoEsperada: 'PERGUNTAR',
+        categoriaEsperada: null,
+        setorEsperado: null,
+      }),
+      criarCaso({
+        id: 'T-SEM',
+        decisaoEsperada: 'TRIAGEM_MANUAL',
+        categoriaEsperada: null,
+        setorEsperado: null,
+      }),
+      criarCaso({
+        id: 'T-ANALISE',
+        decisaoEsperada: 'TRIAGEM_MANUAL',
+        categoriaEsperada: null,
+        setorEsperado: null,
+      }),
+    ]);
+
+    const respostas = [
+      {
+        decisao: 'CONCLUIR',
+        analise: {
+          categoria: 'ENTREGA',
+          confianca: 0.9,
+          justificativa: 'Ok.',
+          resumo: '   ',
+        },
+        pergunta: null,
+        informacoesFaltantes: [],
+        motivoTriagem: null,
+      },
+      {
+        decisao: 'CONCLUIR',
+        analise: null,
+        pergunta: null,
+        informacoesFaltantes: [],
+        motivoTriagem: null,
+      },
+      {
+        decisao: 'PERGUNTAR',
+        analise: null,
+        pergunta: null,
+        informacoesFaltantes: ['Prazo'],
+        motivoTriagem: null,
+      },
+      {
+        decisao: 'PERGUNTAR',
+        analise: {
+          categoria: 'ENTREGA',
+          confianca: 0.8,
+          justificativa: 'Indevida.',
+          resumo: 'Indevido.',
+        },
+        pergunta: 'Qual o prazo?',
+        informacoesFaltantes: ['Prazo'],
+        motivoTriagem: null,
+      },
+      {
+        decisao: 'TRIAGEM_MANUAL',
+        analise: null,
+        pergunta: null,
+        informacoesFaltantes: [],
+        motivoTriagem: null,
+      },
+      {
+        decisao: 'TRIAGEM_MANUAL',
+        analise: {
+          categoria: 'ENTREGA',
+          confianca: 0.8,
+          justificativa: 'Indevida.',
+          resumo: 'Indevido.',
+        },
+        pergunta: null,
+        informacoesFaltantes: [],
+        motivoTriagem: 'Motivo válido.',
+      },
+    ] as unknown as InvestigationDecision[];
+
+    const investigar = vi.fn().mockImplementation(async () => {
+      const idx = investigar.mock.calls.length - 1;
+      return respostas[idx];
+    });
+
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalDecisoesElegiveis).toBe(6);
+    expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.decisoesCorretas).toBe(0);
+    expect(resultado.totalFalhasExecucao).toBe(0);
+    expect(resultado.totalViolacoesContrato).toBe(6);
+    expect(resultado.totalFalhasTecnicas).toBe(6);
+    expect(resultado.taxaFalhaExecucao).toBe(0);
+    expect(resultado.taxaViolacaoContrato).toBe(100);
+    expect(resultado.taxaFalhaTecnica).toBe(100);
+  });
+
+  it('deve separar taxaFalhaExecucao, taxaViolacaoContrato e taxaFalhaTecnica sem dupla contagem em lote misto', async () => {
+    const dataset = criarDataset([
+      criarCaso({ id: 'OK-1' }),
+      criarCaso({ id: 'OK-2' }),
+      criarCaso({ id: 'EXEC-ERR' }),
+      criarCaso({ id: 'CONT-ERR' }),
+    ]);
+
+    const investigar = vi
+      .fn()
+      .mockResolvedValueOnce(criarConclusao('ENTREGA'))
+      .mockResolvedValueOnce(criarConclusao('ENTREGA'))
+      .mockRejectedValueOnce(new Error('Timeout'))
+      .mockResolvedValueOnce({
+        decisao: 'CONCLUIR',
+        analise: {
+          categoria: null,
+          confianca: 0.3,
+          justificativa: 'Incompleta.',
+          resumo: 'Resumo.',
+        },
+        pergunta: null,
+        informacoesFaltantes: [],
+        motivoTriagem: null,
+      });
+
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalCasos).toBe(4);
+    expect(resultado.totalDecisoesElegiveis).toBe(4);
+    expect(resultado.totalDecisoesValidas).toBe(2);
+    expect(resultado.decisoesCorretas).toBe(2);
+    expect(resultado.totalFalhasExecucao).toBe(1);
+    expect(resultado.totalViolacoesContrato).toBe(1);
+    expect(resultado.totalFalhasTecnicas).toBe(2);
+    expect(resultado.taxaFalhaExecucao).toBe(25);
+    expect(resultado.taxaViolacaoContrato).toBe(25);
+    expect(resultado.taxaFalhaTecnica).toBe(50);
+  });
+
+  it('deve excluir referências com enums inválidos dos denominadores elegíveis', async () => {
+    const dataset = criarDataset([
+      criarCaso({
+        id: 'INV-ALL',
+        decisaoEsperada: 'INVALIDA' as EvaluationCase['decisaoEsperada'],
+        categoriaEsperada: 'INVALIDA' as EvaluationCase['categoriaEsperada'],
+        setorEsperado: 'INVALIDO' as EvaluationCase['setorEsperado'],
+      }),
+      criarCaso({
+        id: 'INV-CAT-SET',
+        decisaoEsperada: 'CONCLUIR',
+        categoriaEsperada: 'INVALIDA' as EvaluationCase['categoriaEsperada'],
+        setorEsperado: 'INVALIDO' as EvaluationCase['setorEsperado'],
+      }),
+    ]);
+
+    const investigar = vi.fn().mockResolvedValue(criarConclusao('ENTREGA'));
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalDecisoesElegiveis).toBe(1);
+    expect(resultado.totalClassificacoesValidas).toBe(0);
+    expect(resultado.totalEncaminhamentosValidos).toBe(0);
+    expect(resultado.decisoesCorretas).toBe(1);
+    expect(resultado.classificacoesCorretas).toBe(0);
+    expect(resultado.encaminhamentosCorretos).toBe(0);
   });
 });

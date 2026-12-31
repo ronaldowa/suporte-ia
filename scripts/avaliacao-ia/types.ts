@@ -118,6 +118,7 @@ export interface EvaluationResult {
   totalCasos: number;
 
   totalDecisoesValidas: number;
+  totalDecisoesElegiveis?: number;
   decisoesCorretas: number;
 
   totalClassificacoesValidas: number;

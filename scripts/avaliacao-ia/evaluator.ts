@@ -1,19 +1,23 @@
-
 import { performance } from 'node:perf_hooks';
 
+import { TECHNICAL_FALLBACK_REASONS } from '../../src/ai/constants/investigation-fallback.constants.js';
 import type { InvestigationDecision } from '../../src/ai/interfaces/investigation-decision.interface.js';
+import { InvestigationDecisionSchema } from '../../src/ai/schemas/investigation-decision.schema.js';
 import { RoutingService } from '../../src/routing/routing.service.js';
 
+import {
+  CATEGORIAS_VALIDAS,
+  DECISOES_VALIDAS,
+  SETORES_FINAIS_VALIDOS,
+} from './dataset-validator.js';
 import type {
   EvaluationCase,
   EvaluationDataset,
+  EvaluationInput,
   EvaluationObservation,
   EvaluationResult,
-  EvaluationInput,
+  MeasuredMetric,
 } from './types.js';
-
-const MOTIVO_FALHA_TECNICA =
-  'Não foi possível concluir a investigação automaticamente.';
 
 export type InvestigationFunction = (
   mensagem: string,
@@ -29,6 +33,14 @@ function extractInput(input: EvaluationInput): EvaluationInput {
     perguntasRealizadas: input.perguntasRealizadas,
     perguntasAnteriores: input.perguntasAnteriores,
   };
+}
+
+function toRate(count: number, total: number): MeasuredMetric {
+  if (total === 0) {
+    return 'não mensurado';
+  }
+
+  return (count / total) * 100;
 }
 
 function calculateTimeMetrics(
@@ -54,7 +66,6 @@ function calculateTimeMetrics(
     .sort((a, b) => a - b);
 
   const soma = tempos.reduce((total, tempo) => total + tempo, 0);
-
   const meio = Math.floor(tempos.length / 2);
 
   const tempoMedianoMs =
@@ -87,37 +98,70 @@ async function evaluateCase(
       entrada.perguntasAnteriores,
     );
 
+    const isTechnicalFallback =
+      decisao?.decisao === 'TRIAGEM_MANUAL' &&
+      typeof decisao.motivoTriagem === 'string' &&
+      TECHNICAL_FALLBACK_REASONS.has(decisao.motivoTriagem);
+
+    let erroExecucao: string | undefined;
+    let erroContrato: string | undefined;
+
+    if (isTechnicalFallback) {
+      erroExecucao = decisao.motivoTriagem!;
+    } else {
+      const parsed = InvestigationDecisionSchema.safeParse(decisao);
+
+      if (!parsed.success) {
+        erroContrato = parsed.error.issues
+          .map(
+            (issue) =>
+              `${issue.path.join('.') || 'decisao'}: ${issue.message}`,
+          )
+          .join('; ');
+      } else if (
+        parsed.data.decisao === 'CONCLUIR' &&
+        parsed.data.analise?.categoria === null
+      ) {
+        erroContrato = 'CONCLUIR retornou analise.categoria nula.';
+      }
+    }
+
     let setorObtido: EvaluationObservation['setorObtido'] = null;
 
     if (
-      decisao.decisao === 'CONCLUIR' &&
-      decisao.analise?.categoria
+      erroExecucao === undefined &&
+      decisao?.decisao === 'CONCLUIR' &&
+      decisao.analise?.categoria &&
+      CATEGORIAS_VALIDAS.has(decisao.analise.categoria)
     ) {
       setorObtido = routingService.suggest(
         decisao.analise.categoria,
       ).setor;
     }
 
-    const falhaTecnica =
-      decisao.decisao === 'TRIAGEM_MANUAL' &&
-      decisao.motivoTriagem === MOTIVO_FALHA_TECNICA;
+    const erroLegado = erroExecucao ?? erroContrato;
 
     return {
       casoId: caso.id,
-      decisaoObtida: decisao.decisao,
-      categoriaObtida: decisao.analise?.categoria ?? null,
+      decisaoObtida: decisao?.decisao ?? 'TRIAGEM_MANUAL',
+      categoriaObtida: decisao?.analise?.categoria ?? null,
       setorObtido,
-      justificativaObtida: decisao.analise?.justificativa ?? null,
-      perguntaObtida: decisao.pergunta ?? null,
-      informacoesFaltantesObtidas: decisao.informacoesFaltantes,
-      motivoTriagemObtido: decisao.motivoTriagem ?? null,
-      resumoObtido: decisao.analise?.resumo ?? null,
+      justificativaObtida: decisao?.analise?.justificativa ?? null,
+      perguntaObtida: decisao?.pergunta ?? null,
+      informacoesFaltantesObtidas: Array.isArray(decisao?.informacoesFaltantes)
+        ? decisao.informacoesFaltantes
+        : [],
+      motivoTriagemObtido: decisao?.motivoTriagem ?? null,
+      resumoObtido: decisao?.analise?.resumo ?? null,
       tempoProcessamentoMs: performance.now() - inicio,
-      ...(falhaTecnica
-        ? { erro: MOTIVO_FALHA_TECNICA }
-        : {}),
+      ...(erroLegado !== undefined ? { erro: erroLegado } : {}),
+      ...(erroExecucao !== undefined ? { erroExecucao } : {}),
+      ...(erroContrato !== undefined ? { erroContrato } : {}),
     };
   } catch (error) {
+    const safeMessage =
+      error instanceof Error ? error.message : String(error);
+
     return {
       casoId: caso.id,
       decisaoObtida: 'TRIAGEM_MANUAL',
@@ -126,10 +170,11 @@ async function evaluateCase(
       justificativaObtida: null,
       perguntaObtida: null,
       informacoesFaltantesObtidas: [],
-      motivoTriagemObtido: 'Falha durante a execução da avaliação.',
+      motivoTriagemObtido: null,
       resumoObtido: null,
       tempoProcessamentoMs: performance.now() - inicio,
-      erro: error instanceof Error ? error.message : String(error),
+      erro: safeMessage,
+      erroExecucao: safeMessage,
     };
   }
 }
@@ -158,85 +203,113 @@ export async function evaluateDataset(
     ]),
   );
 
-  // Falhas técnicas não são decisões válidas, mesmo quando retornam
-  // TRIAGEM_MANUAL sem lançar uma exceção.
-  const casosComExecucaoValida = dataset.casos.filter((caso) => {
+  // Compatibilidade transitória até a MISSÃO 4.2.8: execuções sem erro.
+  const totalDecisoesValidas = observacoes.filter(
+    (observacao) =>
+      observacao.erroExecucao === undefined &&
+      observacao.erroContrato === undefined,
+  ).length;
+
+  // I05 (Protocolo v1.6 §9.4): denominador inclui todos os casos elegíveis,
+  // independentemente de erroExecucao ou erroContrato.
+  const casosDecisaoElegiveis = dataset.casos.filter((caso) =>
+    DECISOES_VALIDAS.has(caso.decisaoEsperada),
+  );
+
+  const totalDecisoesElegiveis = casosDecisaoElegiveis.length;
+
+  const decisoesCorretas = casosDecisaoElegiveis.filter((caso) => {
     const observacao = observacoesPorId.get(caso.id);
 
-    return observacao !== undefined && observacao.erro === undefined;
-  });
-
-  const totalDecisoesValidas = casosComExecucaoValida.length;
-
-  const decisoesCorretas = casosComExecucaoValida.filter((caso) => {
-    const observacao = observacoesPorId.get(caso.id);
-
-    return observacao?.decisaoObtida === caso.decisaoEsperada;
+    return (
+      observacao !== undefined &&
+      observacao.erroExecucao === undefined &&
+      observacao.erroContrato === undefined &&
+      observacao.decisaoObtida === caso.decisaoEsperada
+    );
   }).length;
 
-  // I01: todos os casos de referência CONCLUIR com categoria esperada
-  // permanecem no denominador, inclusive quando há falha técnica.
+  // I01 (Protocolo v1.6 §4): CONCLUIR com categoriaEsperada válida.
   const casosClassificacaoValidos = dataset.casos.filter(
     (caso) =>
       caso.decisaoEsperada === 'CONCLUIR' &&
-      caso.categoriaEsperada !== null,
+      caso.categoriaEsperada !== null &&
+      CATEGORIAS_VALIDAS.has(caso.categoriaEsperada),
   );
 
   const totalClassificacoesValidas = casosClassificacaoValidos.length;
 
-  const classificacoesCorretas = casosClassificacaoValidos.filter(
-    (caso) => {
-      const observacao = observacoesPorId.get(caso.id);
+  const classificacoesCorretas = casosClassificacaoValidos.filter((caso) => {
+    const observacao = observacoesPorId.get(caso.id);
 
-      return (
-        observacao !== undefined &&
-        observacao.erro === undefined &&
-        observacao.decisaoObtida === 'CONCLUIR' &&
-        observacao.categoriaObtida === caso.categoriaEsperada
-      );
-    },
-  ).length;
+    return (
+      observacao !== undefined &&
+      observacao.erroExecucao === undefined &&
+      observacao.erroContrato === undefined &&
+      observacao.decisaoObtida === 'CONCLUIR' &&
+      observacao.categoriaObtida === caso.categoriaEsperada
+    );
+  }).length;
 
-  // I02: somente casos com setor final esperado entram no denominador.
-  // TRIAGEM_MANUAL não representa um setor final de atendimento.
+  // I02 (Protocolo v1.6 §5): somente setores finais válidos (exclui TRIAGEM_MANUAL e null).
   const casosEncaminhamentoValidos = dataset.casos.filter(
     (caso) =>
       caso.setorEsperado !== null &&
-      caso.setorEsperado !== 'TRIAGEM_MANUAL',
+      SETORES_FINAIS_VALIDOS.has(caso.setorEsperado),
   );
 
-  const totalEncaminhamentosValidos =
-    casosEncaminhamentoValidos.length;
-
+  const totalEncaminhamentosValidos = casosEncaminhamentoValidos.length;
   const totalCasosExcluidosEncaminhamento =
     dataset.casos.length - totalEncaminhamentosValidos;
 
-  const encaminhamentosCorretos = casosEncaminhamentoValidos.filter(
-    (caso) => {
-      const observacao = observacoesPorId.get(caso.id);
+  const encaminhamentosCorretos = casosEncaminhamentoValidos.filter((caso) => {
+    const observacao = observacoesPorId.get(caso.id);
 
-      return (
-        observacao !== undefined &&
-        observacao.erro === undefined &&
-        observacao.decisaoObtida === 'CONCLUIR' &&
-        observacao.setorObtido === caso.setorEsperado
-      );
-    },
+    return (
+      observacao !== undefined &&
+      observacao.erroExecucao === undefined &&
+      observacao.erroContrato === undefined &&
+      observacao.decisaoObtida === 'CONCLUIR' &&
+      observacao.setorObtido === caso.setorEsperado
+    );
+  }).length;
+
+  const totalCasos = dataset.casos.length;
+
+  const totalFalhasExecucao = observacoes.filter(
+    (observacao) => observacao.erroExecucao !== undefined,
   ).length;
 
-  // As falhas continuam incluídas nas métricas de tempo.
+  const totalViolacoesContrato = observacoes.filter(
+    (observacao) => observacao.erroContrato !== undefined,
+  ).length;
+
+  const totalFalhasTecnicas = observacoes.filter(
+    (observacao) =>
+      observacao.erroExecucao !== undefined ||
+      observacao.erroContrato !== undefined,
+  ).length;
+
+  // As falhas continuam incluídas nas métricas de tempo (I04).
   const metricasTempo = calculateTimeMetrics(observacoes);
 
   return {
     observacoes,
-    totalCasos: dataset.casos.length,
+    totalCasos,
     totalDecisoesValidas,
+    totalDecisoesElegiveis,
     decisoesCorretas,
     totalClassificacoesValidas,
     classificacoesCorretas,
     totalEncaminhamentosValidos,
     encaminhamentosCorretos,
     totalCasosExcluidosEncaminhamento,
+    totalFalhasExecucao,
+    taxaFalhaExecucao: toRate(totalFalhasExecucao, totalCasos),
+    totalViolacoesContrato,
+    taxaViolacaoContrato: toRate(totalViolacoesContrato, totalCasos),
+    totalFalhasTecnicas,
+    taxaFalhaTecnica: toRate(totalFalhasTecnicas, totalCasos),
     ...metricasTempo,
   };
 }
