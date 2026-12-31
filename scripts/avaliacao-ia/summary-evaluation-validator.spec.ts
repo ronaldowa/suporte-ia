@@ -135,7 +135,7 @@ describe('summary-evaluation-validator', () => {
   it('deve rejeitar versão de documento inválida', () => {
     const documento = {
       ...criarDocumento(),
-      versao: '2.0.0',
+      versao: 'invalida',
     } as unknown as SummaryEvaluationDocument;
 
     expect(() =>
@@ -163,5 +163,170 @@ describe('summary-evaluation-validator', () => {
     expect(() =>
       validateSummaryEvaluationDocument(documento),
     ).toThrow('Pontuação máxima inválida.');
+  });
+
+  it('deve aceitar statusResumo válido e manter compatibilidade quando omitido', () => {
+    expect(() =>
+      validateSummaryEvaluation(criarAvaliacao({ statusResumo: 'PRESENTE' })),
+    ).not.toThrow();
+    expect(() =>
+      validateSummaryEvaluation(criarAvaliacao({ statusResumo: undefined })),
+    ).not.toThrow();
+  });
+
+  it('deve rejeitar statusResumo inválido', () => {
+    const avaliacao = criarAvaliacao({
+      statusResumo: 'DESCONHECIDO' as SummaryHumanEvaluation['statusResumo'],
+    });
+
+    expect(() => validateSummaryEvaluation(avaliacao)).toThrow(
+      'statusResumo inválido',
+    );
+  });
+
+  it('deve exigir observacoes quando statusResumo for AUSENTE_INDEVIDO ou PRESENTE com pontuacaoTotal < 8', () => {
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'AUSENTE_INDEVIDO',
+          resumoAvaliado: null,
+          pontuacoes: null,
+          pontuacaoTotal: null,
+          observacoes: '   ',
+        }),
+      ),
+    ).toThrow('observacoes é obrigatório quando statusResumo for AUSENTE_INDEVIDO.');
+
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'AUSENTE_INDEVIDO',
+          resumoAvaliado: null,
+          pontuacoes: null,
+          pontuacaoTotal: null,
+          observacoes: 'CONCLUIR retornado sem resumo.',
+        }),
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'AUSENTE_INDEVIDO',
+          resumoAvaliado: null,
+          observacoes: 'Tentativa com nota fictícia.',
+        }),
+      ),
+    ).toThrow('AUSENTE_INDEVIDO não deve receber pontuações numéricas fictícias.');
+
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'PRESENTE',
+          pontuacaoTotal: 7,
+          observacoes: '',
+        }),
+      ),
+    ).toThrow('observacoes é obrigatório quando pontuacaoTotal for inferior a 8.');
+
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'PRESENTE',
+          pontuacoes: {
+            fidelidade: 2,
+            problema_principal: 2,
+            informacoes_importantes: 2,
+            ausencia_alucinacoes: 2,
+          },
+          pontuacaoTotal: 8,
+          observacoes: '',
+        }),
+      ),
+    ).not.toThrow();
+  });
+
+  it('deve validar PENDENTE_AVALIACAO_HUMANA, NAO_APLICAVEL_CONTRATO e NAO_AVALIADO_FALHA_TECNICA sem notas fictícias', () => {
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'PENDENTE_AVALIACAO_HUMANA',
+          resumoAvaliado: 'Resumo aguardando humano.',
+          pontuacoes: null,
+          pontuacaoTotal: null,
+        }),
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'NAO_APLICAVEL_CONTRATO',
+          resumoAvaliado: null,
+          pontuacoes: null,
+          pontuacaoTotal: null,
+        }),
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'NAO_AVALIADO_FALHA_TECNICA',
+          resumoAvaliado: null,
+          pontuacoes: null,
+          pontuacaoTotal: null,
+        }),
+      ),
+    ).not.toThrow();
+
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'NAO_APLICAVEL_CONTRATO',
+          resumoAvaliado: null,
+        }),
+      ),
+    ).toThrow('NAO_APLICAVEL_CONTRATO não deve receber pontuações numéricas fictícias.');
+  });
+
+  it('deve validar metadados §10.3.2 em documentos >= 2.0.0 e rejeitar dataAvaliacao sem hora/fuso', () => {
+    const docV2: SummaryEvaluationDocument = {
+      ...criarDocumento([criarAvaliacao({ statusResumo: 'PRESENTE' })]),
+      versao: '2.0.0',
+      versaoProtocolo: '1.6',
+      versaoDataset: '2.0.0',
+      execucaoId: 'execucao-001',
+    };
+
+    expect(() => validateSummaryEvaluationDocument(docV2)).not.toThrow();
+
+    expect(() =>
+      validateSummaryEvaluationDocument({ ...docV2, versaoProtocolo: undefined }),
+    ).toThrow('versaoProtocolo');
+
+    expect(() =>
+      validateSummaryEvaluationDocument({ ...docV2, versaoDataset: '' }),
+    ).toThrow('versaoDataset');
+
+    expect(() =>
+      validateSummaryEvaluationDocument({ ...docV2, execucaoId: ' ' }),
+    ).toThrow('execucaoId');
+
+    expect(() =>
+      validateSummaryEvaluation(
+        criarAvaliacao({
+          statusResumo: 'PRESENTE',
+          dataAvaliacao: '2026-12-31',
+        }),
+      ),
+    ).toThrow('ISO-8601 completo com hora e fuso horário');
+
+    // Legado v1.0.0 sem metadados §10.3.2 e sem statusResumo continua aceito.
+    expect(() =>
+      validateSummaryEvaluationDocument(
+        criarDocumento([criarAvaliacao({ dataAvaliacao: '2026-12-27' })]),
+      ),
+    ).not.toThrow();
   });
 });

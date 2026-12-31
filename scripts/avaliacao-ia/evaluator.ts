@@ -10,6 +10,7 @@ import {
   DECISOES_VALIDAS,
   SETORES_FINAIS_VALIDOS,
 } from './dataset-validator.js';
+import { classifyI03SummaryStatus } from './summary-evaluator.js';
 import type {
   EvaluationCase,
   EvaluationDataset,
@@ -98,15 +99,24 @@ async function evaluateCase(
       entrada.perguntasAnteriores,
     );
 
+    const isUnusableReturn =
+      decisao === null ||
+      decisao === undefined ||
+      typeof decisao !== 'object' ||
+      !DECISOES_VALIDAS.has(decisao.decisao);
+
     const isTechnicalFallback =
-      decisao?.decisao === 'TRIAGEM_MANUAL' &&
+      !isUnusableReturn &&
+      decisao.decisao === 'TRIAGEM_MANUAL' &&
       typeof decisao.motivoTriagem === 'string' &&
       TECHNICAL_FALLBACK_REASONS.has(decisao.motivoTriagem);
 
     let erroExecucao: string | undefined;
     let erroContrato: string | undefined;
 
-    if (isTechnicalFallback) {
+    if (isUnusableReturn) {
+      erroExecucao = 'Retorno inválido ou sem decisão utilizável.';
+    } else if (isTechnicalFallback) {
       erroExecucao = decisao.motivoTriagem!;
     } else {
       const parsed = InvestigationDecisionSchema.safeParse(decisao);
@@ -130,7 +140,7 @@ async function evaluateCase(
 
     if (
       erroExecucao === undefined &&
-      decisao?.decisao === 'CONCLUIR' &&
+      decisao.decisao === 'CONCLUIR' &&
       decisao.analise?.categoria &&
       CATEGORIAS_VALIDAS.has(decisao.analise.categoria)
     ) {
@@ -140,20 +150,42 @@ async function evaluateCase(
     }
 
     const erroLegado = erroExecucao ?? erroContrato;
+    const decisaoObtida = isUnusableReturn
+      ? 'TRIAGEM_MANUAL'
+      : decisao.decisao;
+    const resumoObtido = isUnusableReturn
+      ? null
+      : (decisao.analise?.resumo ?? null);
+    const statusResumo = classifyI03SummaryStatus(
+      {
+        decisaoObtida,
+        resumoObtido,
+        erroExecucao,
+      },
+      false,
+    );
 
     return {
       casoId: caso.id,
-      decisaoObtida: decisao?.decisao ?? 'TRIAGEM_MANUAL',
-      categoriaObtida: decisao?.analise?.categoria ?? null,
+      decisaoObtida,
+      categoriaObtida: isUnusableReturn
+        ? null
+        : (decisao.analise?.categoria ?? null),
       setorObtido,
-      justificativaObtida: decisao?.analise?.justificativa ?? null,
-      perguntaObtida: decisao?.pergunta ?? null,
-      informacoesFaltantesObtidas: Array.isArray(decisao?.informacoesFaltantes)
-        ? decisao.informacoesFaltantes
-        : [],
-      motivoTriagemObtido: decisao?.motivoTriagem ?? null,
-      resumoObtido: decisao?.analise?.resumo ?? null,
+      justificativaObtida: isUnusableReturn
+        ? null
+        : (decisao.analise?.justificativa ?? null),
+      perguntaObtida: isUnusableReturn ? null : (decisao.pergunta ?? null),
+      informacoesFaltantesObtidas:
+        !isUnusableReturn && Array.isArray(decisao.informacoesFaltantes)
+          ? decisao.informacoesFaltantes
+          : [],
+      motivoTriagemObtido: isUnusableReturn
+        ? null
+        : (decisao.motivoTriagem ?? null),
+      resumoObtido,
       tempoProcessamentoMs: performance.now() - inicio,
+      statusResumo,
       ...(erroLegado !== undefined ? { erro: erroLegado } : {}),
       ...(erroExecucao !== undefined ? { erroExecucao } : {}),
       ...(erroContrato !== undefined ? { erroContrato } : {}),
@@ -173,6 +205,7 @@ async function evaluateCase(
       motivoTriagemObtido: null,
       resumoObtido: null,
       tempoProcessamentoMs: performance.now() - inicio,
+      statusResumo: 'NAO_AVALIADO_FALHA_TECNICA',
       erro: safeMessage,
       erroExecucao: safeMessage,
     };
@@ -203,7 +236,7 @@ export async function evaluateDataset(
     ]),
   );
 
-  // Compatibilidade transitória até a MISSÃO 4.2.8: execuções sem erro.
+  // Execuções sem erroExecucao nem erroContrato (campo legado mantido).
   const totalDecisoesValidas = observacoes.filter(
     (observacao) =>
       observacao.erroExecucao === undefined &&

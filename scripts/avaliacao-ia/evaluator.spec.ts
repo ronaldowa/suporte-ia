@@ -773,4 +773,37 @@ describe('evaluateDataset', () => {
     expect(resultado.classificacoesCorretas).toBe(0);
     expect(resultado.encaminhamentosCorretos).toBe(0);
   });
+
+  it('deve classificar retorno null ou decisão fora do enum como erroExecucao e NAO_AVALIADO_FALHA_TECNICA', async () => {
+    const dataset = criarDataset([
+      criarCaso({ id: 'RET-NULL' }),
+      criarCaso({ id: 'RET-INV' }),
+    ]);
+
+    const investigar = vi
+      .fn()
+      .mockResolvedValueOnce(null as unknown as InvestigationDecision)
+      .mockResolvedValueOnce({
+        decisao: 'INVALIDA',
+        analise: null,
+        pergunta: null,
+        informacoesFaltantes: [],
+        motivoTriagem: null,
+      } as unknown as InvestigationDecision);
+
+    const resultado = await evaluateDataset(dataset, investigar);
+
+    expect(resultado.totalDecisoesElegiveis).toBe(2);
+    expect(resultado.totalDecisoesValidas).toBe(0);
+    expect(resultado.decisoesCorretas).toBe(0);
+    expect(resultado.totalFalhasExecucao).toBe(2);
+    expect(resultado.totalViolacoesContrato).toBe(0);
+    expect(resultado.totalFalhasTecnicas).toBe(2);
+    expect(resultado.observacoes[0].erroExecucao).toBeDefined();
+    expect(resultado.observacoes[0].erroContrato).toBeUndefined();
+    expect(resultado.observacoes[0].statusResumo).toBe('NAO_AVALIADO_FALHA_TECNICA');
+    expect(resultado.observacoes[1].erroExecucao).toBeDefined();
+    expect(resultado.observacoes[1].erroContrato).toBeUndefined();
+    expect(resultado.observacoes[1].statusResumo).toBe('NAO_AVALIADO_FALHA_TECNICA');
+  });
 });

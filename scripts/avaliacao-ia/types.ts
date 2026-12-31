@@ -77,6 +77,15 @@ export type I03SummaryStatus =
 
 export type MeasuredMetric = number | 'não mensurado';
 
+export interface I03MetricsSummary {
+  statusCounts: Record<I03SummaryStatus, number>;
+  totalAvaliadosHumanos: number;
+  totalElegiveisResumo: number;
+  mediaQualidade: MeasuredMetric;
+  aproveitamentoPercentual: MeasuredMetric;
+  taxaFalhaGeracaoPercentual: MeasuredMetric;
+}
+
 export interface ExecutionMetadata {
   execucaoId: string;
   projeto: string;
@@ -146,9 +155,9 @@ export interface SummaryHumanEvaluation {
   execucaoId: string;
   avaliador: string;
   dataAvaliacao: string;
-  resumoAvaliado: string;
-  pontuacoes: SummaryScores;
-  pontuacaoTotal: number;
+  resumoAvaliado: string | null;
+  pontuacoes: SummaryScores | null;
+  pontuacaoTotal: number | null;
   observacoes?: string;
   statusResumo?: I03SummaryStatus;
 }
@@ -161,4 +170,7 @@ export interface SummaryEvaluationDocument {
   criterios: SummaryCriterionId[];
   avaliacoes: SummaryHumanEvaluation[];
   observacao: string;
+  versaoProtocolo?: string;
+  versaoDataset?: string;
+  execucaoId?: string;
 }
