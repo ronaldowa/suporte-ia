@@ -68,6 +68,34 @@ export interface EvaluationDataset {
   observacao: string;
 }
 
+export type I03SummaryStatus =
+  | 'PRESENTE'
+  | 'PENDENTE_AVALIACAO_HUMANA'
+  | 'NAO_APLICAVEL_CONTRATO'
+  | 'AUSENTE_INDEVIDO'
+  | 'NAO_AVALIADO_FALHA_TECNICA';
+
+export type MeasuredMetric = number | 'não mensurado';
+
+export interface ExecutionMetadata {
+  execucaoId: string;
+  projeto: string;
+  tipoExecucao: 'REAL' | 'MOCK';
+  modelo: string;
+  versaoCodigo: string;
+  versaoProtocolo: string;
+  versaoDataset: string;
+  datasetSha256: string;
+  executadoEm: string;
+  ambiente: string;
+  totalFalhasExecucao: number;
+  taxaFalhaExecucao: MeasuredMetric;
+  totalViolacoesContrato: number;
+  taxaViolacaoContrato: MeasuredMetric;
+  totalFalhasTecnicas?: number;
+  taxaFalhaTecnica?: MeasuredMetric;
+}
+
 export interface EvaluationObservation {
   casoId: string;
   decisaoObtida: InvestigationDecision['decisao'];
@@ -80,6 +108,9 @@ export interface EvaluationObservation {
   resumoObtido: string | null;
   tempoProcessamentoMs: number;
   erro?: string;
+  erroExecucao?: string;
+  erroContrato?: string;
+  statusResumo?: I03SummaryStatus;
 }
 
 export interface EvaluationResult {
@@ -96,6 +127,13 @@ export interface EvaluationResult {
   encaminhamentosCorretos: number;
   totalCasosExcluidosEncaminhamento: number;
 
+  totalFalhasExecucao?: number;
+  taxaFalhaExecucao?: MeasuredMetric;
+  totalViolacoesContrato?: number;
+  taxaViolacaoContrato?: MeasuredMetric;
+  totalFalhasTecnicas?: number;
+  taxaFalhaTecnica?: MeasuredMetric;
+
   tempoMedioMs: number;
   tempoMedianoMs: number;
   tempoMinimoMs: number;
@@ -111,6 +149,7 @@ export interface SummaryHumanEvaluation {
   pontuacoes: SummaryScores;
   pontuacaoTotal: number;
   observacoes?: string;
+  statusResumo?: I03SummaryStatus;
 }
 
 export interface SummaryEvaluationDocument {

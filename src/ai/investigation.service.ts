@@ -4,6 +4,13 @@ import type { ChatOpenAI } from '@langchain/openai';
 
 import type { InvestigationDecision } from './interfaces/investigation-decision.interface.js';
 import { AI_MODEL } from './ai.provider.js';
+import {
+  MOTIVO_FALLBACK_CATEGORIA_INVALIDA,
+  MOTIVO_FALLBACK_ERRO_EXECUCAO,
+  MOTIVO_TRIAGEM_CONTAGEM_INVALIDA,
+  MOTIVO_TRIAGEM_LIMITE_PERGUNTAS,
+  MOTIVO_TRIAGEM_PERGUNTA_REPETIDA,
+} from './constants/investigation-fallback.constants.js';
 import { InvestigationDecisionSchema } from './schemas/investigation-decision.schema.js';
 
 @Injectable()
@@ -35,9 +42,7 @@ export class InvestigationService {
       perguntasRealizadas < 0 ||
       perguntasRealizadas > 3
     ) {
-      return this.toManualTriage(
-        'Contagem de perguntas inválida ou fora do limite permitido.',
-      );
+      return this.toManualTriage(MOTIVO_TRIAGEM_CONTAGEM_INVALIDA);
     }
 
     try {
@@ -118,15 +123,13 @@ Decida se deve concluir, perguntar ou encaminhar para triagem manual.
         decisao.decisao === 'CONCLUIR' &&
         decisao.analise?.categoria === null
       ) {
-        return this.toManualTriage(
-          'A IA não forneceu uma categoria válida para a conclusão.',
-        );
+        return this.toManualTriage(MOTIVO_FALLBACK_CATEGORIA_INVALIDA);
       }
 
       if (decisao.decisao === 'PERGUNTAR') {
         if (perguntasRealizadas >= 3) {
           return this.toManualTriage(
-            'O limite de três perguntas complementares foi atingido.',
+            MOTIVO_TRIAGEM_LIMITE_PERGUNTAS,
             decisao.informacoesFaltantes,
           );
         }
@@ -138,7 +141,7 @@ Decida se deve concluir, perguntar ou encaminhar para triagem manual.
           )
         ) {
           return this.toManualTriage(
-            'A IA tentou repetir uma pergunta já realizada.',
+            MOTIVO_TRIAGEM_PERGUNTA_REPETIDA,
             decisao.informacoesFaltantes,
           );
         }
@@ -151,9 +154,7 @@ Decida se deve concluir, perguntar ou encaminhar para triagem manual.
         error instanceof Error ? error.stack : String(error),
       );
 
-      return this.toManualTriage(
-        'Não foi possível concluir a investigação automaticamente.',
-      );
+      return this.toManualTriage(MOTIVO_FALLBACK_ERRO_EXECUCAO);
     }
   }
 
