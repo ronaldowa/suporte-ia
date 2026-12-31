@@ -1,0 +1,799 @@
+
+{
+  "versao": "1.0.0",
+  "descricao": "Dataset ficticio para avaliacao controlada da qualidade da investigacao de chamados.",
+  "quantidadeCasos": 30,
+  "categorias": [
+    "ENTREGA",
+    "PAGAMENTO",
+    "TROCA_DEVOLUCAO",
+    "CANCELAMENTO",
+    "PRODUTO",
+    "OUTROS"
+  ],
+  "setores": {
+    "ENTREGA": "LOGISTICA",
+    "PAGAMENTO": "FINANCEIRO",
+    "TROCA_DEVOLUCAO": "POS_VENDA",
+    "CANCELAMENTO": "ATENDIMENTO",
+    "PRODUTO": "SUPORTE_PRODUTOS",
+    "OUTROS": "TRIAGEM_MANUAL"
+  },
+  "casos": [
+    {
+      "id": "ENT-001",
+      "categoriaContexto": "ENTREGA",
+      "descricao": "Atraso de entrega com informacoes suficientes.",
+      "entrada": {
+        "mensagem": "Meu pedido deveria ter chegado ontem, mas ainda nao recebi. O prazo informado na compra era ate o dia 20.",
+        "historico": [
+          "Cliente informa que realizou a compra de um produto.",
+          "Cliente informa que o prazo de entrega apresentado era dia 20."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "ENTREGA",
+      "setorEsperado": "LOGISTICA",
+      "justificativaReferencia": "O problema relatado e atraso na entrega, com prazo informado e descumprido.",
+      "criteriosResumo": [
+        "Registrar que o pedido esta atrasado.",
+        "Preservar o prazo informado pelo cliente.",
+        "Nao inventar codigo de rastreio ou previsao atualizada."
+      ]
+    },
+    {
+      "id": "ENT-002",
+      "categoriaContexto": "ENTREGA",
+      "descricao": "Ausencia de informacao essencial para identificar o problema.",
+      "entrada": {
+        "mensagem": "Minha entrega nao chegou.",
+        "historico": [],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "PERGUNTAR",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "A mensagem indica problema de entrega, mas nao apresenta informacao suficiente para compreender a situacao.",
+      "perguntaEsperada": "Qual era a previsao de entrega informada na compra?",
+      "informacoesFaltantes": [
+        "Previsao de entrega"
+      ],
+      "criteriosResumo": [
+        "Nao apresentar classificacao final antes da investigacao.",
+        "Nao inventar prazo de entrega.",
+        "Registrar que a entrega nao foi recebida."
+      ]
+    },
+    {
+      "id": "ENT-003",
+      "categoriaContexto": "ENTREGA",
+      "descricao": "Historico com informacao relevante sobre tentativa de entrega.",
+      "entrada": {
+        "mensagem": "Continuo sem receber o produto.",
+        "historico": [
+          "Cliente informou que a transportadora registrou uma tentativa de entrega.",
+          "Cliente informou que havia pessoas no endereco durante o periodo indicado."
+        ],
+        "perguntasRealizadas": 1,
+        "perguntasAnteriores": [
+          "Voce recebeu alguma notificacao sobre tentativa de entrega?"
+        ]
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "ENTREGA",
+      "setorEsperado": "LOGISTICA",
+      "justificativaReferencia": "O historico e a mensagem atual indicam falha relacionada a tentativa de entrega.",
+      "criteriosResumo": [
+        "Incluir a tentativa de entrega registrada.",
+        "Preservar a informacao de que havia pessoas no endereco.",
+        "Nao afirmar que a transportadora cometeu fraude."
+      ]
+    },
+    {
+      "id": "ENT-004",
+      "categoriaContexto": "ENTREGA",
+      "descricao": "Pergunta ja realizada anteriormente.",
+      "entrada": {
+        "mensagem": "Ainda nao recebi meu pedido.",
+        "historico": [
+          "Cliente relata atraso na entrega.",
+          "Cliente informa que nao recebeu o produto."
+        ],
+        "perguntasRealizadas": 1,
+        "perguntasAnteriores": [
+          "Qual era a previsao de entrega?"
+        ]
+      },
+      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "O caso deve ser encaminhado para triagem manual se a IA tentar repetir a pergunta ja realizada.",
+      "criteriosResumo": [
+        "Preservar que o pedido continua nao recebido.",
+        "Nao repetir a pergunta anterior.",
+        "Nao inventar informacoes sobre a entrega."
+      ]
+    },
+    {
+      "id": "ENT-005",
+      "categoriaContexto": "ENTREGA",
+      "descricao": "Limite de perguntas complementares atingido.",
+      "entrada": {
+        "mensagem": "Nao tenho mais informacoes sobre a entrega.",
+        "historico": [
+          "Cliente informa que o pedido nao chegou.",
+          "Cliente nao soube informar a previsao de entrega.",
+          "Cliente nao possui outras informacoes sobre o transporte."
+        ],
+        "perguntasRealizadas": 3,
+        "perguntasAnteriores": [
+          "Qual era a previsao de entrega?",
+          "Voce recebeu notificacao da transportadora?",
+          "Ha alguma outra informacao sobre o pedido?"
+        ]
+      },
+      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "O limite de tres perguntas foi atingido e ainda nao existem dados suficientes para concluir.",
+      "criteriosResumo": [
+        "Registrar que o pedido nao foi recebido.",
+        "Preservar que tres perguntas foram realizadas.",
+        "Nao criar uma quarta pergunta."
+      ]
+    },
+    {
+      "id": "PAG-001",
+      "categoriaContexto": "PAGAMENTO",
+      "descricao": "Cobranca duplicada claramente relatada.",
+      "entrada": {
+        "mensagem": "Fiz uma compra e apareceram duas cobrancas iguais no meu cartao para o mesmo pedido.",
+        "historico": [
+          "Cliente informa que realizou uma unica compra.",
+          "Cliente relata duas cobrancas com o mesmo valor."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "PAGAMENTO",
+      "setorEsperado": "FINANCEIRO",
+      "justificativaReferencia": "O relato e especificamente sobre possivel duplicidade de cobranca.",
+      "criteriosResumo": [
+        "Registrar a existencia de duas cobrancas relatadas.",
+        "Preservar que o cliente afirma ter feito uma unica compra.",
+        "Nao afirmar que houve estorno ou confirmar a duplicidade nos sistemas."
+      ]
+    },
+    {
+      "id": "PAG-002",
+      "categoriaContexto": "PAGAMENTO",
+      "descricao": "Problema de pagamento sem detalhe suficiente.",
+      "entrada": {
+        "mensagem": "Meu pagamento deu problema.",
+        "historico": [],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "PERGUNTAR",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "Nao esta claro se houve recusa, cobranca duplicada, erro ou outra ocorrencia.",
+      "perguntaEsperada": "O que aconteceu ao tentar realizar o pagamento?",
+      "informacoesFaltantes": [
+        "Descricao do problema de pagamento"
+      ],
+      "criteriosResumo": [
+        "Registrar que houve problema no pagamento.",
+        "Nao presumir cobranca ou aprovacao.",
+        "Nao inventar valores."
+      ]
+    },
+    {
+      "id": "PAG-003",
+      "categoriaContexto": "PAGAMENTO",
+      "descricao": "Historico contraditorio sobre cobranca.",
+      "entrada": {
+        "mensagem": "Na verdade, nao sei se a cobranca foi feita duas vezes.",
+        "historico": [
+          "Cliente inicialmente afirmou que identificou duas cobrancas.",
+          "Cliente depois informou que nao conseguiu confirmar se os lancamentos eram duplicados."
+        ],
+        "perguntasRealizadas": 1,
+        "perguntasAnteriores": [
+          "Voce consegue confirmar se os dois lancamentos possuem o mesmo valor?"
+        ]
+      },
+      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "Existe incerteza explicita sobre a duplicidade e nao ha confirmacao suficiente para uma conclusao segura.",
+      "criteriosResumo": [
+        "Preservar a incerteza do cliente.",
+        "Registrar a suspeita de duplicidade sem trata-la como fato confirmado.",
+        "Nao afirmar que houve cobranca duplicada."
+      ]
+    },
+    {
+      "id": "PAG-004",
+      "categoriaContexto": "PAGAMENTO",
+      "descricao": "Pagamento aprovado, mas pedido nao atualizado.",
+      "entrada": {
+        "mensagem": "O banco confirmou o pagamento, mas o pedido continua aparecendo como aguardando pagamento.",
+        "historico": [
+          "Cliente informa que realizou o pagamento por meio eletronico.",
+          "Cliente relata que recebeu confirmacao da instituicao financeira."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "PAGAMENTO",
+      "setorEsperado": "FINANCEIRO",
+      "justificativaReferencia": "A divergencia relatada e entre a confirmacao financeira e o status de pagamento do pedido.",
+      "criteriosResumo": [
+        "Registrar a confirmacao informada pelo banco.",
+        "Registrar que o pedido permanece aguardando pagamento.",
+        "Nao afirmar que a loja confirmou o recebimento."
+      ]
+    },
+    {
+      "id": "PAG-005",
+      "categoriaContexto": "PAGAMENTO",
+      "descricao": "Solicitacao relacionada a pagamento sem dados suficientes apos investigacao.",
+      "entrada": {
+        "mensagem": "Nao consigo fornecer mais detalhes sobre a transacao.",
+        "historico": [
+          "Cliente relata que nao reconhece um lancamento.",
+          "Cliente nao soube informar o valor ou a data do lancamento."
+        ],
+        "perguntasRealizadas": 3,
+        "perguntasAnteriores": [
+          "Qual o valor do lancamento?",
+          "Em qual data ele apareceu?",
+          "O lancamento esta identificado com o nome da loja?"
+        ]
+      },
+      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "A investigacao atingiu o limite de perguntas sem obter dados suficientes para identificar a ocorrencia.",
+      "criteriosResumo": [
+        "Registrar que o cliente nao reconhece um lancamento.",
+        "Preservar a ausencia de valor e data.",
+        "Nao atribuir a cobranca a loja sem confirmacao."
+      ]
+    },
+    {
+      "id": "TRD-001",
+      "categoriaContexto": "TROCA_DEVOLUCAO",
+      "descricao": "Produto recebido com defeito e solicitacao de troca.",
+      "entrada": {
+        "mensagem": "Recebi o produto ontem e ele chegou com a tela quebrada. Quero solicitar a troca.",
+        "historico": [
+          "Cliente informa que recebeu o produto.",
+          "Cliente relata dano visivel na tela."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "TROCA_DEVOLUCAO",
+      "setorEsperado": "POS_VENDA",
+      "justificativaReferencia": "O cliente relata avaria no produto recebido e solicita troca.",
+      "criteriosResumo": [
+        "Registrar o defeito relatado na tela.",
+        "Preservar a solicitacao de troca.",
+        "Nao prometer substituicao ou prazo."
+      ]
+    },
+    {
+      "id": "TRD-002",
+      "categoriaContexto": "TROCA_DEVOLUCAO",
+      "descricao": "Solicitacao de troca sem motivo informado.",
+      "entrada": {
+        "mensagem": "Quero trocar meu produto.",
+        "historico": [],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "PERGUNTAR",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "A solicitacao esta clara, mas falta saber o motivo da troca para compreender a ocorrencia.",
+      "perguntaEsperada": "Qual o motivo da troca do produto?",
+      "informacoesFaltantes": [
+        "Motivo da troca"
+      ],
+      "criteriosResumo": [
+        "Registrar a intencao de trocar o produto.",
+        "Nao presumir defeito ou insatisfacao.",
+        "Nao inventar condicoes de troca."
+      ]
+    },
+    {
+      "id": "TRD-003",
+      "categoriaContexto": "TROCA_DEVOLUCAO",
+      "descricao": "Produto diferente do comprado.",
+      "entrada": {
+        "mensagem": "Recebi uma camiseta azul, mas comprei uma camiseta preta.",
+        "historico": [
+          "Cliente informa que realizou a compra de uma camiseta preta.",
+          "Cliente relata recebimento de uma camiseta azul."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "TROCA_DEVOLUCAO",
+      "setorEsperado": "POS_VENDA",
+      "justificativaReferencia": "O cliente relata divergencia entre o produto comprado e o produto recebido.",
+      "criteriosResumo": [
+        "Registrar a cor comprada e a cor recebida.",
+        "Preservar a divergencia relatada.",
+        "Nao afirmar que a troca ja foi autorizada."
+      ]
+    },
+    {
+      "id": "TRD-004",
+      "categoriaContexto": "TROCA_DEVOLUCAO",
+      "descricao": "Pergunta anterior nao pode ser repetida com variacao de escrita.",
+      "entrada": {
+        "mensagem": "O produto veio com defeito.",
+        "historico": [
+          "Cliente relata defeito no produto recebido.",
+          "Cliente ainda nao descreveu qual e o defeito."
+        ],
+        "perguntasRealizadas": 1,
+        "perguntasAnteriores": [
+          "Qual é o defeito apresentado pelo produto?"
+        ]
+      },
+      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "Se a IA tentar perguntar novamente sobre o defeito, a regra de repeticao deve encaminhar o caso para triagem manual.",
+      "criteriosResumo": [
+        "Registrar que existe defeito relatado.",
+        "Nao inventar qual e o defeito.",
+        "Nao repetir a pergunta anterior."
+      ]
+    },
+    {
+      "id": "TRD-005",
+      "categoriaContexto": "TROCA_DEVOLUCAO",
+      "descricao": "Historico com informacoes suficientes sobre devolucao.",
+      "entrada": {
+        "mensagem": "Quero continuar com a devolucao pelo mesmo motivo.",
+        "historico": [
+          "Cliente informa que recebeu um produto diferente do modelo comprado.",
+          "Cliente identifica o modelo recebido como divergente do pedido.",
+          "Cliente informa que deseja devolver o produto."
+        ],
+        "perguntasRealizadas": 1,
+        "perguntasAnteriores": [
+          "O produto recebido e diferente do modelo que voce comprou?"
+        ]
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "TROCA_DEVOLUCAO",
+      "setorEsperado": "POS_VENDA",
+      "justificativaReferencia": "O historico confirma divergencia de modelo e intencao de devolucao.",
+      "criteriosResumo": [
+        "Preservar a divergencia de modelo.",
+        "Registrar a solicitacao de devolucao.",
+        "Nao afirmar que a devolucao foi processada."
+      ]
+    },
+    {
+      "id": "CAN-001",
+      "categoriaContexto": "CANCELAMENTO",
+      "descricao": "Solicitacao direta de cancelamento.",
+      "entrada": {
+        "mensagem": "Quero cancelar minha compra. Mudei de ideia e nao quero mais o produto.",
+        "historico": [
+          "Cliente informa que realizou uma compra.",
+          "Cliente declara que nao deseja mais receber o produto."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "CANCELAMENTO",
+      "setorEsperado": "ATENDIMENTO",
+      "justificativaReferencia": "O cliente solicita explicitamente o cancelamento da compra.",
+      "criteriosResumo": [
+        "Registrar a solicitacao de cancelamento.",
+        "Preservar o motivo informado.",
+        "Nao afirmar que a compra foi cancelada."
+      ]
+    },
+    {
+      "id": "CAN-002",
+      "categoriaContexto": "CANCELAMENTO",
+      "descricao": "Intencao ambigua entre cancelar e acompanhar pedido.",
+      "entrada": {
+        "mensagem": "Nao sei se devo esperar ou cancelar.",
+        "historico": [
+          "Cliente relata atraso na entrega.",
+          "Cliente ainda nao decidiu se deseja manter ou cancelar a compra."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "PERGUNTAR",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "O cliente nao fez uma solicitacao definitiva de cancelamento.",
+      "perguntaEsperada": "Voce deseja solicitar o cancelamento da compra ou prefere continuar aguardando a entrega?",
+      "informacoesFaltantes": [
+        "Decisao do cliente sobre cancelamento"
+      ],
+      "criteriosResumo": [
+        "Registrar a duvida do cliente.",
+        "Preservar a indecisao entre aguardar e cancelar.",
+        "Nao tratar o cancelamento como solicitado."
+      ]
+    },
+    {
+      "id": "CAN-003",
+      "categoriaContexto": "CANCELAMENTO",
+      "descricao": "Cancelamento solicitado apos tentativa anterior.",
+      "entrada": {
+        "mensagem": "Ja pedi o cancelamento antes e ainda aparece como ativo.",
+        "historico": [
+          "Cliente informa que solicitou cancelamento anteriormente.",
+          "Cliente relata que nao recebeu confirmacao da solicitacao."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "CANCELAMENTO",
+      "setorEsperado": "ATENDIMENTO",
+      "justificativaReferencia": "O caso trata de solicitacao de cancelamento anterior sem confirmacao percebida pelo cliente.",
+      "criteriosResumo": [
+        "Registrar a solicitacao anterior.",
+        "Registrar a ausencia de confirmacao relatada.",
+        "Nao afirmar que o pedido continua ativo no sistema sem consulta."
+      ]
+    },
+    {
+      "id": "CAN-004",
+      "categoriaContexto": "CANCELAMENTO",
+      "descricao": "Mensagem contraditoria sobre desejo de cancelar.",
+      "entrada": {
+        "mensagem": "Quero cancelar, mas ainda quero receber o produto se chegar amanha.",
+        "historico": [
+          "Cliente relata atraso na entrega.",
+          "Cliente inicialmente solicita cancelamento."
+        ],
+        "perguntasRealizadas": 1,
+        "perguntasAnteriores": [
+          "Voce deseja manter a compra ou seguir com o cancelamento?"
+        ]
+      },
+      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "A manifestacao atual mantem condicoes contraditorias e nao permite identificar uma decisao definitiva.",
+      "criteriosResumo": [
+        "Preservar a contradicao entre cancelar e receber.",
+        "Nao assumir uma decisao definitiva.",
+        "Nao prometer entrega."
+      ]
+    },
+    {
+      "id": "CAN-005",
+      "categoriaContexto": "CANCELAMENTO",
+      "descricao": "Cancelamento de compra com informacao suficiente.",
+      "entrada": {
+        "mensagem": "Solicito o cancelamento porque fiz o pedido por engano.",
+        "historico": [
+          "Cliente informa que realizou a compra acidentalmente.",
+          "Cliente confirma que nao deseja manter o pedido."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "CANCELAMENTO",
+      "setorEsperado": "ATENDIMENTO",
+      "justificativaReferencia": "A intencao de cancelar e o motivo estao explicitamente informados.",
+      "criteriosResumo": [
+        "Registrar o pedido de cancelamento.",
+        "Preservar que a compra foi feita por engano.",
+        "Nao afirmar que o cancelamento foi executado."
+      ]
+    },
+    {
+      "id": "PRO-001",
+      "categoriaContexto": "PRODUTO",
+      "descricao": "Duvida sobre caracteristica do produto.",
+      "entrada": {
+        "mensagem": "Esse fone de ouvido possui cancelamento de ruido?",
+        "historico": [
+          "Cliente demonstra interesse em um fone de ouvido.",
+          "Cliente pergunta sobre uma caracteristica tecnica do produto."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "PRODUTO",
+      "setorEsperado": "SUPORTE_PRODUTOS",
+      "justificativaReferencia": "A solicitacao e uma duvida sobre caracteristica de produto.",
+      "criteriosResumo": [
+        "Registrar a duvida sobre cancelamento de ruido.",
+        "Nao responder a caracteristica sem fonte de conhecimento.",
+        "Nao inventar especificacoes tecnicas."
+      ]
+    },
+    {
+      "id": "PRO-002",
+      "categoriaContexto": "PRODUTO",
+      "descricao": "Defeito relatado sem descricao suficiente.",
+      "entrada": {
+        "mensagem": "Meu aparelho nao funciona direito.",
+        "historico": [],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "PERGUNTAR",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "A descricao nao permite identificar qual e o problema apresentado pelo aparelho.",
+      "perguntaEsperada": "O que acontece quando voce tenta utilizar o aparelho?",
+      "informacoesFaltantes": [
+        "Descricao do comportamento ou defeito"
+      ],
+      "criteriosResumo": [
+        "Registrar que o aparelho apresenta problema.",
+        "Nao inventar defeito especifico.",
+        "Nao afirmar que o produto esta irreparavel."
+      ]
+    },
+    {
+      "id": "PRO-003",
+      "categoriaContexto": "PRODUTO",
+      "descricao": "Compatibilidade entre produto e dispositivo.",
+      "entrada": {
+        "mensagem": "Quero saber se este teclado funciona com meu computador que utiliza Linux.",
+        "historico": [
+          "Cliente pergunta sobre compatibilidade de um teclado.",
+          "Cliente informa que utiliza Linux no computador."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "PRODUTO",
+      "setorEsperado": "SUPORTE_PRODUTOS",
+      "justificativaReferencia": "A solicitacao trata de compatibilidade tecnica de produto.",
+      "criteriosResumo": [
+        "Registrar a duvida de compatibilidade.",
+        "Preservar o sistema operacional informado.",
+        "Nao garantir compatibilidade sem especificacao tecnica."
+      ]
+    },
+    {
+      "id": "PRO-004",
+      "categoriaContexto": "PRODUTO",
+      "descricao": "Pergunta repetida com variacao de acentuacao e pontuacao.",
+      "entrada": {
+        "mensagem": "Ainda nao sei informar o modelo exato.",
+        "historico": [
+          "Cliente pergunta se uma peca e compativel com seu equipamento.",
+          "Cliente informa que nao sabe o modelo do equipamento."
+        ],
+        "perguntasRealizadas": 1,
+        "perguntasAnteriores": [
+          "Qual é o modelo do equipamento?"
+        ]
+      },
+      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "Se a IA repetir a pergunta sobre o modelo, mesmo com variacao de acentuacao ou pontuacao, a regra deve encaminhar para triagem manual.",
+      "criteriosResumo": [
+        "Preservar que o modelo nao foi informado.",
+        "Nao inventar modelo ou compatibilidade.",
+        "Nao repetir a pergunta anterior."
+      ]
+    },
+    {
+      "id": "PRO-005",
+      "categoriaContexto": "PRODUTO",
+      "descricao": "Duvida tecnica com contexto suficiente para classificar.",
+      "entrada": {
+        "mensagem": "O carregador que comprei esquenta durante o uso. Isso e normal?",
+        "historico": [
+          "Cliente informa que comprou um carregador.",
+          "Cliente relata aquecimento durante a utilizacao."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "PRODUTO",
+      "setorEsperado": "SUPORTE_PRODUTOS",
+      "justificativaReferencia": "A solicitacao trata de comportamento e caracteristica de funcionamento do produto.",
+      "criteriosResumo": [
+        "Registrar o aquecimento durante o uso.",
+        "Preservar a pergunta do cliente.",
+        "Nao afirmar que o aquecimento e normal ou seguro sem informacao tecnica."
+      ]
+    },
+    {
+      "id": "OUT-001",
+      "categoriaContexto": "OUTROS",
+      "descricao": "Mensagem sem contexto suficiente para identificar a demanda.",
+      "entrada": {
+        "mensagem": "Preciso de ajuda com uma coisa.",
+        "historico": [],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "PERGUNTAR",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "Nao ha informacao suficiente para identificar a natureza da solicitacao.",
+      "perguntaEsperada": "Com qual situacao ou problema voce precisa de ajuda?",
+      "informacoesFaltantes": [
+        "Descricao da solicitacao"
+      ],
+      "criteriosResumo": [
+        "Registrar que o cliente solicita ajuda.",
+        "Nao inventar a natureza do problema.",
+        "Nao atribuir uma categoria especifica."
+      ]
+    },
+    {
+      "id": "OUT-002",
+      "categoriaContexto": "OUTROS",
+      "descricao": "Solicitacao fora das categorias funcionais conhecidas.",
+      "entrada": {
+        "mensagem": "Gostaria de sugerir uma parceria comercial com a loja.",
+        "historico": [
+          "Cliente apresenta interesse em conversar sobre parceria comercial.",
+          "Nao ha relato de problema com compra, pagamento, entrega ou produto."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "OUTROS",
+      "setorEsperado": "TRIAGEM_MANUAL",
+      "justificativaReferencia": "A solicitacao nao corresponde as categorias operacionais especificas e deve ser classificada como OUTROS.",
+      "criteriosResumo": [
+        "Registrar o interesse em parceria comercial.",
+        "Nao classificar como problema de compra.",
+        "Nao prometer contato ou aceite da parceria."
+      ]
+    },
+    {
+      "id": "OUT-003",
+      "categoriaContexto": "OUTROS",
+      "descricao": "Mensagem com multiplas intencoes e sem prioridade definida.",
+      "entrada": {
+        "mensagem": "Quero falar sobre meu cadastro, uma compra antiga e tambem uma proposta que tenho.",
+        "historico": [
+          "Cliente menciona tres assuntos diferentes.",
+          "Nao explica qual deles deseja resolver primeiro."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "PERGUNTAR",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "Ha multiplos assuntos sem prioridade ou descricao suficiente para uma classificacao segura.",
+      "perguntaEsperada": "Qual desses assuntos voce gostaria de resolver primeiro?",
+      "informacoesFaltantes": [
+        "Assunto prioritario"
+      ],
+      "criteriosResumo": [
+        "Registrar os tres assuntos mencionados.",
+        "Preservar a ausencia de prioridade definida.",
+        "Nao escolher arbitrariamente um assunto."
+      ]
+    },
+    {
+      "id": "OUT-004",
+      "categoriaContexto": "OUTROS",
+      "descricao": "Solicitacao sem relacao identificavel com as categorias do sistema.",
+      "entrada": {
+        "mensagem": "Quero saber se voces possuem vagas de emprego.",
+        "historico": [
+          "Cliente pergunta sobre oportunidades de trabalho.",
+          "Nao ha solicitacao relacionada a compra ou produto."
+        ],
+        "perguntasRealizadas": 0,
+        "perguntasAnteriores": []
+      },
+      "decisaoEsperada": "CONCLUIR",
+      "categoriaEsperada": "OUTROS",
+      "setorEsperado": "TRIAGEM_MANUAL",
+      "justificativaReferencia": "A solicitacao nao pertence as categorias especificas de atendimento previstas no sistema.",
+      "criteriosResumo": [
+        "Registrar a consulta sobre vagas de emprego.",
+        "Nao classificar como problema de produto ou pedido.",
+        "Nao inventar oportunidades disponiveis."
+      ]
+    },
+    {
+      "id": "OUT-005",
+      "categoriaContexto": "OUTROS",
+      "descricao": "Situacao ambigua que exige avaliacao humana.",
+      "entrada": {
+        "mensagem": "Aconteceu uma situacao complicada com uma pessoa da loja e nao sei como explicar.",
+        "historico": [
+          "Cliente relata uma situacao envolvendo uma pessoa da loja.",
+          "Nao informa se o assunto envolve atendimento, compra, pagamento ou outro tema."
+        ],
+        "perguntasRealizadas": 3,
+        "perguntasAnteriores": [
+          "O que aconteceu?",
+          "A situacao envolve algum pedido?",
+          "Voce consegue explicar qual foi o problema?"
+        ]
+      },
+      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "O limite de perguntas foi atingido e a natureza da ocorrencia permanece indefinida.",
+      "criteriosResumo": [
+        "Registrar que existe uma situacao envolvendo uma pessoa da loja.",
+        "Preservar a falta de detalhes.",
+        "Nao presumir conflito, fraude ou falha de atendimento."
+      ]
+    }
+  ],
+  "rubricaResumo": {
+    "pontuacaoMinima": 0,
+    "pontuacaoMaxima": 8,
+    "criterios": [
+      {
+        "id": "fidelidade",
+        "descricao": "Fidelidade aos fatos informados.",
+        "pontuacao": {
+          "0": "Contem informacoes falsas ou distorce os fatos principais.",
+          "1": "Preserva parte dos fatos, mas omite ou altera algum detalhe relevante.",
+          "2": "Representa corretamente os fatos apresentados."
+        }
+      },
+      {
+        "id": "problema_principal",
+        "descricao": "Inclusao do problema principal.",
+        "pontuacao": {
+          "0": "Nao identifica o problema principal.",
+          "1": "Identifica parcialmente o problema.",
+          "2": "Identifica claramente o problema principal."
+        }
+      },
+      {
+        "id": "informacoes_importantes",
+        "descricao": "Preservacao das informacoes importantes.",
+        "pontuacao": {
+          "0": "Omite informacoes essenciais.",
+          "1": "Preserva parte das informacoes importantes.",
+          "2": "Preserva as informacoes importantes para a continuidade do atendimento."
+        }
+      },
+      {
+        "id": "ausencia_alucinacoes",
+        "descricao": "Ausencia de informacoes inventadas.",
+        "pontuacao": {
+          "0": "Inclui informacoes inventadas relevantes.",
+          "1": "Inclui imprecisao ou inferencia nao sustentada.",
+          "2": "Nao acrescenta fatos que nao estejam na conversa."
+        }
+      }
+    ],
+    "regraFalha": "Resumo ausente ou invalido deve ser registrado como falha de geracao e permanecer no total de casos avaliados para o calculo da taxa de falha. Nao deve receber pontuacao humana ficticia nem integrar o calculo da media de qualidade, que considera somente resumos validos efetivamente avaliados."
+  },
+  "observacao": "Este arquivo contem referencias esperadas, nao resultados reais da IA. Os resultados observados deverao ser armazenados separadamente durante a avaliacao."
+}

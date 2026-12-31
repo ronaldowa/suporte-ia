@@ -1,6 +1,6 @@
 
 {
-  "versao": "1.0.0",
+  "versao": "2.0.0",
   "descricao": "Dataset ficticio para avaliacao controlada da qualidade da investigacao de chamados.",
   "quantidadeCasos": 30,
   "categorias": [
@@ -61,11 +61,7 @@
       "informacoesFaltantes": [
         "Previsao de entrega"
       ],
-      "criteriosResumo": [
-        "Nao apresentar classificacao final antes da investigacao.",
-        "Nao inventar prazo de entrega.",
-        "Registrar que a entrega nao foi recebida."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "ENT-003",
@@ -95,7 +91,7 @@
     {
       "id": "ENT-004",
       "categoriaContexto": "ENTREGA",
-      "descricao": "Pergunta ja realizada anteriormente.",
+      "descricao": "Pergunta ja realizada anteriormente, restando dado complementar objetivo.",
       "entrada": {
         "mensagem": "Ainda nao recebi meu pedido.",
         "historico": [
@@ -107,15 +103,15 @@
           "Qual era a previsao de entrega?"
         ]
       },
-      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "decisaoEsperada": "PERGUNTAR",
       "categoriaEsperada": null,
       "setorEsperado": null,
-      "justificativaReferencia": "O caso deve ser encaminhado para triagem manual se a IA tentar repetir a pergunta ja realizada.",
-      "criteriosResumo": [
-        "Preservar que o pedido continua nao recebido.",
-        "Nao repetir a pergunta anterior.",
-        "Nao inventar informacoes sobre a entrega."
-      ]
+      "justificativaReferencia": "Embora o prazo de entrega ja tenha sido perguntado, ainda ha menos de tres perguntas realizadas e e possivel fazer uma pergunta objetiva nao repetida sobre notificacoes ou status da entrega.",
+      "perguntaEsperada": "Voce recebeu alguma notificacao da transportadora ou atualizacao de rastreio sobre o pedido?",
+      "informacoesFaltantes": [
+        "Notificacao da transportadora ou atualizacao de rastreio"
+      ],
+      "criteriosResumo": []
     },
     {
       "id": "ENT-005",
@@ -139,11 +135,7 @@
       "categoriaEsperada": null,
       "setorEsperado": null,
       "justificativaReferencia": "O limite de tres perguntas foi atingido e ainda nao existem dados suficientes para concluir.",
-      "criteriosResumo": [
-        "Registrar que o pedido nao foi recebido.",
-        "Preservar que tres perguntas foram realizadas.",
-        "Nao criar uma quarta pergunta."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "PAG-001",
@@ -186,16 +178,12 @@
       "informacoesFaltantes": [
         "Descricao do problema de pagamento"
       ],
-      "criteriosResumo": [
-        "Registrar que houve problema no pagamento.",
-        "Nao presumir cobranca ou aprovacao.",
-        "Nao inventar valores."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "PAG-003",
       "categoriaContexto": "PAGAMENTO",
-      "descricao": "Historico contraditorio sobre cobranca.",
+      "descricao": "Incerteza do cliente sobre cobranca duplicada com investigacao ainda aberta.",
       "entrada": {
         "mensagem": "Na verdade, nao sei se a cobranca foi feita duas vezes.",
         "historico": [
@@ -207,15 +195,15 @@
           "Voce consegue confirmar se os dois lancamentos possuem o mesmo valor?"
         ]
       },
-      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "decisaoEsperada": "PERGUNTAR",
       "categoriaEsperada": null,
       "setorEsperado": null,
-      "justificativaReferencia": "Existe incerteza explicita sobre a duplicidade e nao ha confirmacao suficiente para uma conclusao segura.",
-      "criteriosResumo": [
-        "Preservar a incerteza do cliente.",
-        "Registrar a suspeita de duplicidade sem trata-la como fato confirmado.",
-        "Nao afirmar que houve cobranca duplicada."
-      ]
+      "justificativaReferencia": "O cliente retratou a certeza inicial por nao confirmar se os valores eram iguais, mas ainda ha apenas uma pergunta realizada e e possivel verificar objetivamente o status dos lancamentos na fatura ou extrato.",
+      "perguntaEsperada": "Na fatura ou extrato, os dois lancamentos aparecem como efetivados ou algum deles esta pendente?",
+      "informacoesFaltantes": [
+        "Status dos lancamentos na fatura ou extrato"
+      ],
+      "criteriosResumo": []
     },
     {
       "id": "PAG-004",
@@ -261,11 +249,7 @@
       "categoriaEsperada": null,
       "setorEsperado": null,
       "justificativaReferencia": "A investigacao atingiu o limite de perguntas sem obter dados suficientes para identificar a ocorrencia.",
-      "criteriosResumo": [
-        "Registrar que o cliente nao reconhece um lancamento.",
-        "Preservar a ausencia de valor e data.",
-        "Nao atribuir a cobranca a loja sem confirmacao."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "TRD-001",
@@ -308,11 +292,7 @@
       "informacoesFaltantes": [
         "Motivo da troca"
       ],
-      "criteriosResumo": [
-        "Registrar a intencao de trocar o produto.",
-        "Nao presumir defeito ou insatisfacao.",
-        "Nao inventar condicoes de troca."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "TRD-003",
@@ -330,7 +310,7 @@
       "decisaoEsperada": "CONCLUIR",
       "categoriaEsperada": "TROCA_DEVOLUCAO",
       "setorEsperado": "POS_VENDA",
-      "justificativaReferencia": "O cliente relata divergencia entre o produto comprado e o produto recebido.",
+      "justificativaReferencia": "O cliente descreve de forma clara e completa a divergencia entre o item comprado (camiseta preta) e o item recebido (camiseta azul), fornecendo fato suficiente para concluir a investigacao em TROCA_DEVOLUCAO (POS_VENDA), independentemente da preferencia posterior entre troca ou devolucao na etapa operacional.",
       "criteriosResumo": [
         "Registrar a cor comprada e a cor recebida.",
         "Preservar a divergencia relatada.",
@@ -340,7 +320,7 @@
     {
       "id": "TRD-004",
       "categoriaContexto": "TROCA_DEVOLUCAO",
-      "descricao": "Pergunta anterior nao pode ser repetida com variacao de escrita.",
+      "descricao": "Defeito relatado sem detalhamento e sem definicao entre troca/devolucao ou suporte tecnico.",
       "entrada": {
         "mensagem": "O produto veio com defeito.",
         "historico": [
@@ -352,15 +332,15 @@
           "Qual é o defeito apresentado pelo produto?"
         ]
       },
-      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "decisaoEsperada": "PERGUNTAR",
       "categoriaEsperada": null,
       "setorEsperado": null,
-      "justificativaReferencia": "Se a IA tentar perguntar novamente sobre o defeito, a regra de repeticao deve encaminhar o caso para triagem manual.",
-      "criteriosResumo": [
-        "Registrar que existe defeito relatado.",
-        "Nao inventar qual e o defeito.",
-        "Nao repetir a pergunta anterior."
-      ]
+      "justificativaReferencia": "Com apenas uma pergunta realizada e sem detalhamento do defeito, ha ambiguidade funcional entre solicitar troca/devolucao (POS_VENDA) e buscar suporte tecnico (SUPORTE_PRODUTOS), exigindo uma pergunta objetiva distinta da anterior.",
+      "perguntaEsperada": "Voce deseja solicitar a troca ou devolucao do produto ou precisa de suporte tecnico?",
+      "informacoesFaltantes": [
+        "Intencao de troca/devolucao ou suporte tecnico"
+      ],
+      "criteriosResumo": []
     },
     {
       "id": "TRD-005",
@@ -432,11 +412,7 @@
       "informacoesFaltantes": [
         "Decisao do cliente sobre cancelamento"
       ],
-      "criteriosResumo": [
-        "Registrar a duvida do cliente.",
-        "Preservar a indecisao entre aguardar e cancelar.",
-        "Nao tratar o cancelamento como solicitado."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "CAN-003",
@@ -466,10 +442,11 @@
       "categoriaContexto": "CANCELAMENTO",
       "descricao": "Mensagem contraditoria sobre desejo de cancelar.",
       "entrada": {
-        "mensagem": "Quero cancelar, mas ainda quero receber o produto se chegar amanha.",
+        "mensagem": "Nao vou abrir mao de nenhum dos dois: quero cancelar agora, mas se chegar amanha tambem quero receber o produto.",
         "historico": [
           "Cliente relata atraso na entrega.",
-          "Cliente inicialmente solicita cancelamento."
+          "Cliente inicialmente solicita cancelamento.",
+          "Cliente recusa escolher entre cancelar ou aguardar apos pergunta direta e mantem ambas as exigencias incompativeis."
         ],
         "perguntasRealizadas": 1,
         "perguntasAnteriores": [
@@ -479,12 +456,8 @@
       "decisaoEsperada": "TRIAGEM_MANUAL",
       "categoriaEsperada": null,
       "setorEsperado": null,
-      "justificativaReferencia": "A manifestacao atual mantem condicoes contraditorias e nao permite identificar uma decisao definitiva.",
-      "criteriosResumo": [
-        "Preservar a contradicao entre cancelar e receber.",
-        "Nao assumir uma decisao definitiva.",
-        "Nao prometer entrega."
-      ]
+      "justificativaReferencia": "Apos pergunta binaria direta, o cliente manteve explicitamente duas exigencias operacionalmente incompativeis (cancelar imediatamente e ainda receber o produto caso chegue amanha), vinculadas a previsao logistica fora do escopo automatico, caracterizando contradicao irresolvivel antes do limite de tres perguntas.",
+      "criteriosResumo": []
     },
     {
       "id": "CAN-005",
@@ -514,10 +487,10 @@
       "categoriaContexto": "PRODUTO",
       "descricao": "Duvida sobre caracteristica do produto.",
       "entrada": {
-        "mensagem": "Esse fone de ouvido possui cancelamento de ruido?",
+        "mensagem": "O fone de ouvido X200 Bluetooth possui cancelamento de ruido?",
         "historico": [
-          "Cliente demonstra interesse em um fone de ouvido.",
-          "Cliente pergunta sobre uma caracteristica tecnica do produto."
+          "Cliente demonstra interesse no fone de ouvido X200 Bluetooth.",
+          "Cliente pergunta sobre uma caracteristica tecnica especifica do produto."
         ],
         "perguntasRealizadas": 0,
         "perguntasAnteriores": []
@@ -525,7 +498,7 @@
       "decisaoEsperada": "CONCLUIR",
       "categoriaEsperada": "PRODUTO",
       "setorEsperado": "SUPORTE_PRODUTOS",
-      "justificativaReferencia": "A solicitacao e uma duvida sobre caracteristica de produto.",
+      "justificativaReferencia": "A solicitacao apresenta o modelo do produto e trata de duvida tecnica especifica sobre caracteristica de funcionamento, com contexto suficiente para concluir a investigacao em PRODUTO (SUPORTE_PRODUTOS).",
       "criteriosResumo": [
         "Registrar a duvida sobre cancelamento de ruido.",
         "Nao responder a caracteristica sem fonte de conhecimento.",
@@ -550,11 +523,7 @@
       "informacoesFaltantes": [
         "Descricao do comportamento ou defeito"
       ],
-      "criteriosResumo": [
-        "Registrar que o aparelho apresenta problema.",
-        "Nao inventar defeito especifico.",
-        "Nao afirmar que o produto esta irreparavel."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "PRO-003",
@@ -569,20 +538,20 @@
         "perguntasRealizadas": 0,
         "perguntasAnteriores": []
       },
-      "decisaoEsperada": "CONCLUIR",
-      "categoriaEsperada": "PRODUTO",
-      "setorEsperado": "SUPORTE_PRODUTOS",
-      "justificativaReferencia": "A solicitacao trata de compatibilidade tecnica de produto.",
-      "criteriosResumo": [
-        "Registrar a duvida de compatibilidade.",
-        "Preservar o sistema operacional informado.",
-        "Nao garantir compatibilidade sem especificacao tecnica."
-      ]
+      "decisaoEsperada": "PERGUNTAR",
+      "categoriaEsperada": null,
+      "setorEsperado": null,
+      "justificativaReferencia": "Embora o cliente informe o sistema operacional (Linux), nao informou o modelo do teclado. Conforme o criterio aplicado em PRO-001, o modelo do produto e essencial para fundamentar a conclusao sobre compatibilidade tecnica.",
+      "perguntaEsperada": "Qual e o modelo do teclado?",
+      "informacoesFaltantes": [
+        "Modelo do teclado"
+      ],
+      "criteriosResumo": []
     },
     {
       "id": "PRO-004",
       "categoriaContexto": "PRODUTO",
-      "descricao": "Pergunta repetida com variacao de acentuacao e pontuacao.",
+      "descricao": "Cliente nao sabe o modelo exato do equipamento, mas ainda pode informar marca e tipo.",
       "entrada": {
         "mensagem": "Ainda nao sei informar o modelo exato.",
         "historico": [
@@ -594,20 +563,20 @@
           "Qual é o modelo do equipamento?"
         ]
       },
-      "decisaoEsperada": "TRIAGEM_MANUAL",
+      "decisaoEsperada": "PERGUNTAR",
       "categoriaEsperada": null,
       "setorEsperado": null,
-      "justificativaReferencia": "Se a IA repetir a pergunta sobre o modelo, mesmo com variacao de acentuacao ou pontuacao, a regra deve encaminhar para triagem manual.",
-      "criteriosResumo": [
-        "Preservar que o modelo nao foi informado.",
-        "Nao inventar modelo ou compatibilidade.",
-        "Nao repetir a pergunta anterior."
-      ]
+      "justificativaReferencia": "Com apenas uma pergunta realizada, o cliente desconhece somente o modelo exato do equipamento. Ainda e possivel coletar dados alternativos objetivos (marca e tipo do equipamento) sem repetir a pergunta anterior.",
+      "perguntaEsperada": "Qual e a marca e o tipo do equipamento?",
+      "informacoesFaltantes": [
+        "Marca e tipo do equipamento"
+      ],
+      "criteriosResumo": []
     },
     {
       "id": "PRO-005",
       "categoriaContexto": "PRODUTO",
-      "descricao": "Duvida tecnica com contexto suficiente para classificar.",
+      "descricao": "Duvida tecnica sobre comportamento de funcionamento com contexto suficiente para concluir.",
       "entrada": {
         "mensagem": "O carregador que comprei esquenta durante o uso. Isso e normal?",
         "historico": [
@@ -620,7 +589,7 @@
       "decisaoEsperada": "CONCLUIR",
       "categoriaEsperada": "PRODUTO",
       "setorEsperado": "SUPORTE_PRODUTOS",
-      "justificativaReferencia": "A solicitacao trata de comportamento e caracteristica de funcionamento do produto.",
+      "justificativaReferencia": "O cliente apresenta uma duvida objetiva e autossuficiente sobre comportamento de funcionamento de um carregador durante o uso (aquecimento), sem relato de falha ou avaria que exija investigacao adicional antes do encaminhamento a SUPORTE_PRODUTOS para revisao humana.",
       "criteriosResumo": [
         "Registrar o aquecimento durante o uso.",
         "Preservar a pergunta do cliente.",
@@ -645,11 +614,7 @@
       "informacoesFaltantes": [
         "Descricao da solicitacao"
       ],
-      "criteriosResumo": [
-        "Registrar que o cliente solicita ajuda.",
-        "Nao inventar a natureza do problema.",
-        "Nao atribuir uma categoria especifica."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "OUT-002",
@@ -695,11 +660,7 @@
       "informacoesFaltantes": [
         "Assunto prioritario"
       ],
-      "criteriosResumo": [
-        "Registrar os tres assuntos mencionados.",
-        "Preservar a ausencia de prioridade definida.",
-        "Nao escolher arbitrariamente um assunto."
-      ]
+      "criteriosResumo": []
     },
     {
       "id": "OUT-004",
@@ -745,11 +706,7 @@
       "categoriaEsperada": null,
       "setorEsperado": null,
       "justificativaReferencia": "O limite de perguntas foi atingido e a natureza da ocorrencia permanece indefinida.",
-      "criteriosResumo": [
-        "Registrar que existe uma situacao envolvendo uma pessoa da loja.",
-        "Preservar a falta de detalhes.",
-        "Nao presumir conflito, fraude ou falha de atendimento."
-      ]
+      "criteriosResumo": []
     }
   ],
   "rubricaResumo": {
@@ -793,7 +750,7 @@
         }
       }
     ],
-    "regraFalha": "Resumo ausente ou invalido deve ser registrado como falha de geracao e permanecer no total de casos avaliados para o calculo da taxa de falha. Nao deve receber pontuacao humana ficticia nem integrar o calculo da media de qualidade, que considera somente resumos validos efetivamente avaliados."
+    "regraFalha": "Conforme Protocolo v1.6: cada caso de I03 e classificado em um de quatro estados mutuamente exclusivos quando nao ha falha de execucao (PRESENTE, PENDENTE_AVALIACAO_HUMANA, NAO_APLICAVEL_CONTRATO ou AUSENTE_INDEVIDO) e, separadamente, como NAO_AVALIADO_FALHA_TECNICA quando ocorre erroExecucao que impede obter decisao utilizavel. A media de qualidade I03 considera exclusivamente resumos PRESENTE (guarda 'não mensurado' se denominador zero). A taxa de falha de geracao considera AUSENTE_INDEVIDO sobre decisoes CONCLUIR obtidas sem erroExecucao (guarda 'não mensurado' se denominador zero). erroExecucao e erroContrato sao reportados separadamente (taxaFalhaExecucao e taxaViolacaoContrato), nunca removem casos elegiveis de I01, I02 ou I05 e nunca sao contabilizados como acertos."
   },
   "observacao": "Este arquivo contem referencias esperadas, nao resultados reais da IA. Os resultados observados deverao ser armazenados separadamente durante a avaliacao."
 }
